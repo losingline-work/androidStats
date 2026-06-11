@@ -39,12 +39,13 @@ class SettingsScreenTest {
         }
 
         composeRule.onNodeWithText("Android Stats").assertIsDisplayed()
-        composeRule.onNodeWithText("Overlay").assertIsDisplayed()
+        composeRule.onNodeWithText("Status").assertIsDisplayed()
+        composeRule.onNodeWithText("Capsule preview").assertIsDisplayed()
         composeRule.onNodeWithText("Metrics").assertIsDisplayed()
         composeRule.onNodeWithText("Capsule").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Opacity: 92%").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Refresh").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("Advanced").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("GPU device nodes").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -68,7 +69,7 @@ class SettingsScreenTest {
             }
         }
 
-        composeRule.onNodeWithText("Advanced").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("GPU device nodes").performScrollTo().assertIsDisplayed()
     }
 
     @Test

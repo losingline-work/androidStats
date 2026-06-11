@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Color
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.example.androidstats.R
@@ -16,6 +17,9 @@ import com.example.androidstats.settings.SettingsMutations
 class OverlayViewFactory(
     private val context: Context
 ) {
+    private val history = MetricTrendHistory()
+    private var lastRecordedSampleAtMillis: Long? = null
+
     fun create(snapshot: MetricSnapshot, settings: AppSettings, expanded: Boolean): View {
         val root = LinearLayout(context)
         configureRoot(root, settings)
@@ -33,7 +37,7 @@ class OverlayViewFactory(
     private fun configureRoot(root: LinearLayout, settings: AppSettings) {
         root.orientation = LinearLayout.VERTICAL
         root.gravity = Gravity.CENTER_VERTICAL
-        root.setPadding(20, 12, 20, 12)
+        root.setPadding(dp(10), dp(7), dp(10), dp(7))
         root.setBackgroundColor(Color.argb(alphaForOpacityPercent(settings.opacityPercent), 20, 22, 26))
     }
 
@@ -43,26 +47,33 @@ class OverlayViewFactory(
         settings: AppSettings,
         expanded: Boolean
     ) {
+        recordSnapshot(snapshot)
         val types = visibleTypes(settings, expanded)
         while (root.childCount > types.size) {
             root.removeViewAt(root.childCount - 1)
         }
         types.forEachIndexed { index, type ->
             val reading = snapshot.readings[type]
-            val textView = rowAt(root, index)
-            textView.setTextColor(Color.WHITE)
-            textView.textSize = 12f
             val label = MetricText.label(context, type)
             val value = if (reading == null) {
                 context.getString(R.string.metric_empty)
             } else {
                 MetricText.format(context, reading)
             }
-            textView.text = context.getString(R.string.metric_line, label, value)
+            val text = context.getString(R.string.metric_line, label, value)
+            if (expanded) {
+                val row = chartRowAt(root, index)
+                rowLabel(row).text = text
+                rowSparkline(row).setSamples(history.samples(type))
+            } else {
+                val textView = textRowAt(root, index)
+                configureText(textView)
+                textView.text = text
+            }
         }
     }
 
-    private fun rowAt(root: LinearLayout, index: Int): TextView {
+    private fun textRowAt(root: LinearLayout, index: Int): TextView {
         val existing = root.getChildAt(index)
         if (existing is TextView) return existing
 
@@ -76,6 +87,60 @@ class OverlayViewFactory(
         return replacement
     }
 
+    private fun chartRowAt(root: LinearLayout, index: Int): LinearLayout {
+        val existing = root.getChildAt(index)
+        if (existing is LinearLayout && existing.tag == CHART_ROW_TAG) {
+            return existing
+        }
+
+        val replacement = LinearLayout(context).apply {
+            tag = CHART_ROW_TAG
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(2), 0, dp(2))
+            addView(TextView(context).apply { configureText(this) })
+            addView(SparklineView(context))
+        }
+        if (existing == null) {
+            root.addView(replacement)
+        } else {
+            root.removeViewAt(index)
+            root.addView(replacement, index)
+        }
+        return replacement
+    }
+
+    private fun configureText(textView: TextView) {
+        textView.setTextColor(Color.WHITE)
+        textView.textSize = 12f
+    }
+
+    private fun rowLabel(row: LinearLayout): TextView {
+        val label = row.getChildAt(0) as TextView
+        label.layoutParams = LinearLayout.LayoutParams(
+            0,
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            1f
+        )
+        return label
+    }
+
+    private fun rowSparkline(row: LinearLayout): SparklineView {
+        val chart = row.getChildAt(1) as SparklineView
+        chart.layoutParams = LinearLayout.LayoutParams(dp(112), dp(32))
+        return chart
+    }
+
+    private fun recordSnapshot(snapshot: MetricSnapshot) {
+        if (lastRecordedSampleAtMillis == snapshot.sampledAtMillis) return
+        history.record(snapshot)
+        lastRecordedSampleAtMillis = snapshot.sampledAtMillis
+    }
+
+    private fun dp(value: Int): Int {
+        return (value * context.resources.displayMetrics.density).toInt()
+    }
+
     private fun visibleTypes(settings: AppSettings, expanded: Boolean): List<MetricType> {
         return if (expanded) {
             settings.enabledMetrics
@@ -85,6 +150,8 @@ class OverlayViewFactory(
     }
 
     companion object {
+        private const val CHART_ROW_TAG = "chart-row"
+
         internal fun alphaForOpacityPercent(opacityPercent: Int): Int {
             return opacityPercent.coerceIn(0, 100) * 255 / 100
         }

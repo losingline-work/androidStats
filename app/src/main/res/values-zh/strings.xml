@@ -5,6 +5,7 @@
     <string name="overlay_notification_text">系统状态悬浮窗正在显示。</string>
     <string name="overlay_notification_stop">停止</string>
     <string name="section_overlay">悬浮窗</string>
+    <string name="section_status">状态</string>
     <string name="section_metrics">指标</string>
     <string name="section_capsule">胶囊</string>
     <string name="section_refresh">刷新</string>
@@ -20,8 +21,11 @@
     <string name="permission_status">%1$s：%2$s</string>
     <string name="permission_ok">已允许</string>
     <string name="permission_missing">缺失</string>
-    <string name="advanced_mode">高级模式</string>
+    <string name="advanced_mode">GPU 设备节点</string>
     <string name="opacity_percent">透明度：%1$d%%</string>
+    <string name="capsule_preview">胶囊预览</string>
+    <string name="metrics_enabled_count">指标：%1$d/%2$d</string>
+    <string name="gpu_device_nodes_note">读取设备开放的 GPU 数据，部分机型可能无数据。</string>
     <string name="metric_cpu">CPU</string>
     <string name="metric_memory">内存</string>
     <string name="metric_battery">电池</string>

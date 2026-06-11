@@ -5,6 +5,7 @@
     <string name="overlay_notification_text">System stats overlay is visible.</string>
     <string name="overlay_notification_stop">Stop</string>
     <string name="section_overlay">Overlay</string>
+    <string name="section_status">Status</string>
     <string name="section_metrics">Metrics</string>
     <string name="section_capsule">Capsule</string>
     <string name="section_refresh">Refresh</string>
@@ -20,8 +21,11 @@
     <string name="permission_status">%1$s: %2$s</string>
     <string name="permission_ok">OK</string>
     <string name="permission_missing">Missing</string>
-    <string name="advanced_mode">Advanced mode</string>
+    <string name="advanced_mode">GPU device nodes</string>
     <string name="opacity_percent">Opacity: %1$d%%</string>
+    <string name="capsule_preview">Capsule preview</string>
+    <string name="metrics_enabled_count">Metrics: %1$d/%2$d</string>
+    <string name="gpu_device_nodes_note">Reads vendor GPU data when the device exposes it.</string>
     <string name="metric_cpu">CPU</string>
     <string name="metric_memory">Memory</string>
     <string name="metric_battery">Battery</string>
