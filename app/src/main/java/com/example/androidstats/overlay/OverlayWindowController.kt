@@ -136,22 +136,13 @@ class OverlayWindowController(
     }
 
     private fun renderOverlay(snapshot: MetricSnapshot, settings: AppSettings): OverlayWindowResult {
-        val old = view ?: return OverlayWindowResult.Unavailable
+        val current = view ?: return OverlayWindowResult.Unavailable
         if (!Settings.canDrawOverlays(context)) {
             return OverlayWindowResult.Unavailable
         }
-        val next = viewFactory.create(snapshot, settings, gesture.state.expanded)
-        next.setOnTouchListener(touchListener())
-        if (old.parent != null && !safeWindowOperation { windowManager.removeView(old) }) {
-            clearWindowState()
+        if (!viewFactory.update(current, snapshot, settings, gesture.state.expanded)) {
             return OverlayWindowResult.Unavailable
         }
-        view = null
-        if (!safeWindowOperation { windowManager.addView(next, layoutParams()) }) {
-            clearWindowState()
-            return OverlayWindowResult.Unavailable
-        }
-        view = next
         latestSnapshot = snapshot
         latestSettings = settings
         return OverlayWindowResult.Visible

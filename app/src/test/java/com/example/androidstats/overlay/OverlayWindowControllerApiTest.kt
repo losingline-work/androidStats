@@ -1,5 +1,6 @@
 package com.example.androidstats.overlay
 
+import android.view.View
 import com.example.androidstats.model.MetricSnapshot
 import com.example.androidstats.settings.AppSettings
 import org.junit.Assert.assertEquals
@@ -17,5 +18,20 @@ class OverlayWindowControllerApiTest {
 
         assertEquals(OverlayWindowResult::class.java, showReturnType)
         assertEquals(OverlayWindowResult::class.java, updateReturnType)
+    }
+
+    @Test
+    fun viewFactoryCanUpdateExistingOverlayViewInPlace() {
+        val updateReturnType = OverlayViewFactory::class.java
+            .getDeclaredMethod(
+                "update",
+                View::class.java,
+                MetricSnapshot::class.java,
+                AppSettings::class.java,
+                Boolean::class.javaPrimitiveType
+            )
+            .returnType
+
+        assertEquals(Boolean::class.javaPrimitiveType, updateReturnType)
     }
 }
