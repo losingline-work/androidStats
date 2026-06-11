@@ -161,28 +161,22 @@ private fun CapsulePreview(settings: AppSettings) {
                 style = MaterialTheme.typography.bodyMedium
             )
         } else {
-            Column(
+            Row(
                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 9.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
+                horizontalArrangement = Arrangement.spacedBy(7.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                visibleItems.chunked(2).forEach { rowItems ->
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(7.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        rowItems.forEach { item ->
-                            Text(
-                                stringResource(
-                                    R.string.metric_line,
-                                    stringResource(MetricText.labelRes(item)),
-                                    stringResource(R.string.metric_empty)
-                                ),
-                                color = Color.White,
-                                style = MaterialTheme.typography.bodySmall,
-                                fontWeight = FontWeight.Medium
-                            )
-                        }
-                    }
+                visibleItems.forEach { item ->
+                    Text(
+                        stringResource(
+                            R.string.metric_line,
+                            stringResource(MetricText.labelRes(item)),
+                            stringResource(R.string.metric_empty)
+                        ),
+                        color = Color.White,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Medium
+                    )
                 }
             }
         }
