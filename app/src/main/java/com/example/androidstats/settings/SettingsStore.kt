@@ -14,7 +14,11 @@ class SharedPreferencesSettingsStore(
 
     override fun load(): AppSettings {
         val raw = preferences.getString(KEY_SETTINGS, null) ?: return AppSettings()
-        return runCatching { SettingsCodec.decode(raw) }.getOrDefault(AppSettings())
+        return try {
+            SettingsCodec.decode(raw)
+        } catch (_: Exception) {
+            AppSettings()
+        }
     }
 
     override fun save(settings: AppSettings) {

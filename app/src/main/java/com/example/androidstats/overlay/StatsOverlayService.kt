@@ -38,14 +38,14 @@ class StatsOverlayService : Service() {
     private val tick = object : Runnable {
         override fun run() {
             if (!overlayRunning) return
-            val sample = runCatching {
+            val sample = try {
                 val settings = store.load()
                 syncRepository(settings.advancedModeEnabled)
                 OverlaySample(
                     settings = settings,
                     snapshot = repository.snapshot(settings)
                 )
-            }.getOrElse {
+            } catch (_: Exception) {
                 mainHandler.post { stopOverlayService() }
                 return
             }

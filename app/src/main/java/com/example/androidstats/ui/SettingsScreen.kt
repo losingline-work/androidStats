@@ -19,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.example.androidstats.model.MetricType
 import com.example.androidstats.settings.AppSettings
@@ -78,15 +79,16 @@ fun SettingsScreen(
 
         SectionTitle("Capsule")
         val visibleCapsuleMetrics = SettingsMutations.visibleCapsuleMetrics(settings)
-        settings.enabledMetrics.forEach { type ->
-            val checked = type in visibleCapsuleMetrics
+        visibleCapsuleMetrics.forEach { type ->
             val index = visibleCapsuleMetrics.indexOf(type)
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("capsule-selected-${type.name}"),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Checkbox(
-                    checked = checked,
+                    checked = true,
                     onCheckedChange = { visible ->
                         onSettingsChanged(SettingsMutations.setCapsuleMetricVisible(settings, type, visible))
                     }
@@ -102,7 +104,7 @@ fun SettingsScreen(
                             )
                         )
                     },
-                    enabled = checked && index > 0
+                    enabled = index > 0
                 ) {
                     Text("Up")
                 }
@@ -116,12 +118,30 @@ fun SettingsScreen(
                             )
                         )
                     },
-                    enabled = checked && index in 0 until visibleCapsuleMetrics.lastIndex
+                    enabled = index in 0 until visibleCapsuleMetrics.lastIndex
                 ) {
                     Text("Down")
                 }
             }
         }
+        settings.enabledMetrics
+            .filterNot { it in visibleCapsuleMetrics }
+            .forEach { type ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Checkbox(
+                        checked = false,
+                        onCheckedChange = { visible ->
+                            onSettingsChanged(
+                                SettingsMutations.setCapsuleMetricVisible(settings, type, visible)
+                            )
+                        }
+                    )
+                    Text(type.label, modifier = Modifier.weight(1f))
+                }
+            }
 
         Text("Opacity: ${settings.opacityPercent}%", style = MaterialTheme.typography.bodyLarge)
         Slider(

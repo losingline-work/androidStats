@@ -7,6 +7,8 @@ import com.example.androidstats.settings.AppSettings
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
+import org.junit.Assert.fail
 import org.junit.Test
 
 class MetricsRepositoryTest {
@@ -61,12 +63,31 @@ class MetricsRepositoryTest {
         assertEquals(MetricReading.Available(512.0, "bytes"), snapshot.readings[MetricType.MEMORY])
     }
 
+    @Test
+    fun sourceFatalErrorIsRethrown() {
+        val fatal = OutOfMemoryError("fatal cpu read")
+        val fakeSources = RecordingSources(cpuFailure = fatal)
+        val repository = MetricsRepository(
+            sources = fakeSources.sources,
+            clockMillis = { 1234L }
+        )
+
+        try {
+            repository.snapshot(AppSettings(enabledMetrics = listOf(MetricType.CPU)))
+            fail("fatal errors should be rethrown")
+        } catch (error: OutOfMemoryError) {
+            assertSame(fatal, error)
+        }
+    }
+
     private class RecordingSources {
-        constructor(cpuThrows: Boolean = false) {
+        constructor(cpuThrows: Boolean = false, cpuFailure: Throwable? = null) {
             this.cpuThrows = cpuThrows
+            this.cpuFailure = cpuFailure
         }
 
         private val cpuThrows: Boolean
+        private val cpuFailure: Throwable?
         var cpuReads = 0
         var memoryReads = 0
         var batteryReads = 0
@@ -79,6 +100,7 @@ class MetricsRepositoryTest {
             cpu = object : CpuMetricSource {
                 override fun readCpuPercent(): MetricReading {
                     cpuReads++
+                    cpuFailure?.let { throw it }
                     if (cpuThrows) error("CPU read failed")
                     return MetricReading.Available(25.0, "%")
                 }

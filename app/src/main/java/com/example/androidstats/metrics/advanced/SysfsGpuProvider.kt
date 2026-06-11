@@ -39,7 +39,7 @@ class SysfsGpuProvider(
     }
 
     private fun readGpuBusyNode(busyNode: Path): MetricReading {
-        return runCatching {
+        return try {
             val rawValue = String(Files.readAllBytes(busyNode))
                 .trim()
                 .removeSuffix("%")
@@ -50,9 +50,9 @@ class SysfsGpuProvider(
                 "gpu busy percentage out of range: $rawValue"
             }
             MetricReading.Available(value, "%", MetricSourceKind.DeviceNode)
-        }.getOrElse { error ->
+        } catch (exception: Exception) {
             MetricReading.Unavailable(
-                UnavailableReason.ReadFailed(error.message ?: "gpu read failed")
+                UnavailableReason.ReadFailed(exception.message ?: "gpu read failed")
             )
         }
     }

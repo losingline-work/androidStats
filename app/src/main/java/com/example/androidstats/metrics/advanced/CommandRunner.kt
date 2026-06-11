@@ -14,7 +14,7 @@ class RootCommandRunner(
         if (command.isEmpty()) {
             return Result.failure(IllegalArgumentException("command must not be empty"))
         }
-        return runCatching {
+        return try {
             val process = ProcessBuilder(listOf("su", "-c", shellCommand(command)))
                 .redirectErrorStream(true)
                 .start()
@@ -35,14 +35,25 @@ class RootCommandRunner(
                 val output = outputFuture.get(100, TimeUnit.MILLISECONDS)
                 val exitCode = process.exitValue()
                 if (exitCode != 0) error(output.ifBlank { "command failed with $exitCode" })
-                output
+                Result.success(output)
             } finally {
                 outputReader.shutdownNow()
-                runCatching { process.inputStream.close() }
-                runCatching { process.errorStream.close() }
-                runCatching { process.outputStream.close() }
+                try {
+                    process.inputStream.close()
+                } catch (_: Exception) {
+                }
+                try {
+                    process.errorStream.close()
+                } catch (_: Exception) {
+                }
+                try {
+                    process.outputStream.close()
+                } catch (_: Exception) {
+                }
                 process.destroy()
             }
+        } catch (exception: Exception) {
+            Result.failure(exception)
         }
     }
 }

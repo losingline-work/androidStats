@@ -5,10 +5,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
+import com.example.androidstats.model.MetricType
 import com.example.androidstats.settings.AppSettings
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -66,5 +69,43 @@ class SettingsScreenTest {
         }
 
         composeRule.onNodeWithText("Advanced").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun capsuleSelectedRowsFollowCapsuleOrder() {
+        composeRule.setContent {
+            SettingsScreen(
+                settings = AppSettings(
+                    enabledMetrics = listOf(MetricType.CPU, MetricType.MEMORY, MetricType.BATTERY_TEMP),
+                    capsuleMetrics = listOf(MetricType.BATTERY_TEMP, MetricType.CPU)
+                ),
+                onSettingsChanged = {},
+                onStartOverlay = {},
+                onStopOverlay = {},
+                permissionState = PermissionState(
+                    canDrawOverlays = false,
+                    canPostNotifications = false,
+                    ignoringBatteryOptimizations = false
+                ),
+                onOpenOverlayPermission = {},
+                onRequestNotificationPermission = {},
+                onOpenBatterySettings = {}
+            )
+        }
+
+        composeRule.onNodeWithText("Capsule").performScrollTo()
+
+        val batteryTop = composeRule
+            .onNodeWithTag("capsule-selected-BATTERY_TEMP", useUnmergedTree = true)
+            .fetchSemanticsNode()
+            .boundsInRoot
+            .top
+        val cpuTop = composeRule
+            .onNodeWithTag("capsule-selected-CPU", useUnmergedTree = true)
+            .fetchSemanticsNode()
+            .boundsInRoot
+            .top
+
+        assertTrue("BATTERY_TEMP row should render above CPU row", batteryTop < cpuTop)
     }
 }

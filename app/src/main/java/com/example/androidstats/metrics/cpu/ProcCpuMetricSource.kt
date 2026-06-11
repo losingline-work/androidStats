@@ -10,7 +10,7 @@ class ProcCpuMetricSource(
     private var previous: CpuStat? = null
 
     fun readCpuPercent(): MetricReading {
-        return runCatching {
+        return try {
             val line = procStat.useLines { lines ->
                 lines.first { it.startsWith("cpu ") }
             }
@@ -22,8 +22,8 @@ class ProcCpuMetricSource(
             } else {
                 MetricReading.Available(CpuUsageCalculator.calculatePercent(old, current), "%")
             }
-        }.getOrElse { error ->
-            MetricReading.Unavailable(UnavailableReason.ReadFailed(error.message ?: "cpu read failed"))
+        } catch (exception: Exception) {
+            MetricReading.Unavailable(UnavailableReason.ReadFailed(exception.message ?: "cpu read failed"))
         }
     }
 }

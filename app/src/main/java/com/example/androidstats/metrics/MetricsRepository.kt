@@ -22,7 +22,7 @@ class MetricsRepository(
     }
 
     private fun read(type: MetricType): MetricReading {
-        return runCatching {
+        return try {
             when (type) {
                 MetricType.CPU -> sources.cpu.readCpuPercent()
                 MetricType.MEMORY -> sources.memory.readUsedMemoryBytes()
@@ -32,9 +32,9 @@ class MetricsRepository(
                 MetricType.STORAGE -> sources.storage.readUsedStorageBytes()
                 MetricType.GPU -> sources.gpu.readGpuUsagePercent()
             }
-        }.getOrElse { error ->
+        } catch (exception: Exception) {
             MetricReading.Unavailable(
-                UnavailableReason.ReadFailed(error.message ?: error::class.java.simpleName)
+                UnavailableReason.ReadFailed(exception.message ?: exception::class.java.simpleName)
             )
         }
     }
