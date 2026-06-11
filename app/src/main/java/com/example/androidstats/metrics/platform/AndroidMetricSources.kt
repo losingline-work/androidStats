@@ -12,6 +12,7 @@ import com.example.androidstats.metrics.BatteryMetricSource
 import com.example.androidstats.metrics.MemoryMetricSource
 import com.example.androidstats.metrics.NetworkMetricSource
 import com.example.androidstats.metrics.StorageMetricSource
+import com.example.androidstats.metrics.network.NetworkRate
 import com.example.androidstats.metrics.network.NetworkRateCalculator
 import com.example.androidstats.metrics.network.NetworkSample
 import com.example.androidstats.model.MetricReading
@@ -44,29 +45,57 @@ class AndroidBatteryMetricSource(
 }
 
 class AndroidNetworkMetricSource(
-    private val clockMillis: () -> Long = { System.currentTimeMillis() }
+    private val clockMillis: () -> Long = { System.currentTimeMillis() },
+    private val totalBytesReader: () -> Pair<Long, Long> = {
+        TrafficStats.getTotalRxBytes() to TrafficStats.getTotalTxBytes()
+    },
+    private val minSamplingIntervalMillis: Long = 250L
 ) : NetworkMetricSource {
     private var previous: NetworkSample? = null
-    private var lastRate = com.example.androidstats.metrics.network.NetworkRate(0.0, 0.0)
+    private var lastUpdatedAtMillis: Long? = null
+    private var lastRate = NetworkRate(0.0, 0.0)
+    private var lastUnavailableReason: UnavailableReason? = null
 
     override fun readDownBytesPerSecond(): MetricReading {
-        update()
-        return MetricReading.Available(lastRate.rxBytesPerSecond, "bytes_per_second")
+        ensureUpdated()
+        val reason = lastUnavailableReason
+        return if (reason == null) {
+            MetricReading.Available(lastRate.rxBytesPerSecond, "bytes_per_second")
+        } else {
+            MetricReading.Unavailable(reason)
+        }
     }
 
     override fun readUpBytesPerSecond(): MetricReading {
-        update()
-        return MetricReading.Available(lastRate.txBytesPerSecond, "bytes_per_second")
+        ensureUpdated()
+        val reason = lastUnavailableReason
+        return if (reason == null) {
+            MetricReading.Available(lastRate.txBytesPerSecond, "bytes_per_second")
+        } else {
+            MetricReading.Unavailable(reason)
+        }
     }
 
-    private fun update() {
+    private fun ensureUpdated() {
+        val now = clockMillis()
+        val lastUpdate = lastUpdatedAtMillis
+        if (lastUpdate != null && now - lastUpdate < minSamplingIntervalMillis) return
+
+        val (rxBytes, txBytes) = totalBytesReader()
+        lastUpdatedAtMillis = now
+        if (rxBytes == TrafficStats.UNSUPPORTED.toLong() || txBytes == TrafficStats.UNSUPPORTED.toLong()) {
+            lastUnavailableReason = UnavailableReason.NotSupported
+            return
+        }
+
         val current = NetworkSample(
-            rxBytes = TrafficStats.getTotalRxBytes().coerceAtLeast(0L),
-            txBytes = TrafficStats.getTotalTxBytes().coerceAtLeast(0L),
-            sampledAtMillis = clockMillis()
+            rxBytes = rxBytes,
+            txBytes = txBytes,
+            sampledAtMillis = now
         )
         val old = previous
         previous = current
+        lastUnavailableReason = null
         if (old != null) {
             lastRate = NetworkRateCalculator.calculate(old, current)
         }
