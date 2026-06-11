@@ -11,6 +11,15 @@
         android:label="@string/app_name"
         android:theme="@style/Theme.AndroidStats">
 
+        <service
+            android:name=".overlay.StatsOverlayService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="continuous_visible_system_stats_overlay" />
+        </service>
+
         <activity
             android:name=".MainActivity"
             android:exported="true">

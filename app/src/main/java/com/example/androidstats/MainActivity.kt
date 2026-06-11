@@ -70,19 +70,14 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun startOverlayService() {
-        val serviceClass = overlayServiceClassOrNull() ?: return
-        val intent = Intent(this, serviceClass)
+        val intent = Intent(this, com.example.androidstats.overlay.StatsOverlayService::class.java)
         ContextCompat.startForegroundService(this, intent)
     }
 
     private fun stopOverlayService() {
-        val serviceClass = overlayServiceClassOrNull() ?: return
-        val intent = Intent(this, serviceClass)
+        val intent = Intent(this, com.example.androidstats.overlay.StatsOverlayService::class.java)
         stopService(intent)
     }
-
-    private fun overlayServiceClassOrNull(): Class<*>? =
-        runCatching { Class.forName("com.example.androidstats.overlay.StatsOverlayService") }.getOrNull()
 
     private fun openOverlayPermission() {
         startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
