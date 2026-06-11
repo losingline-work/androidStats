@@ -24,12 +24,16 @@ class StatsOverlayService : Service() {
     private lateinit var store: SharedPreferencesSettingsStore
     private lateinit var repository: MetricsRepository
     private lateinit var overlay: OverlayWindowController
+    private var overlayRunning = false
 
     private val tick = object : Runnable {
         override fun run() {
             val settings = store.load()
             val snapshot = repository.snapshot(settings)
-            overlay.update(snapshot, settings)
+            if (overlay.update(snapshot, settings) != OverlayWindowResult.Visible) {
+                stopOverlayService()
+                return
+            }
             handler.postDelayed(this, settings.refreshMillis)
         }
     }
@@ -46,25 +50,36 @@ class StatsOverlayService : Service() {
             },
             onOpenSettings = {
                 startActivity(Intent(this, com.example.androidstats.MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            },
+            onWindowUnavailable = {
+                stopOverlayService()
             }
         )
-        startInForeground()
         val settings = store.load()
-        overlay.show(repository.snapshot(settings), settings)
+        if (overlay.show(repository.snapshot(settings), settings) != OverlayWindowResult.Visible) {
+            stopOverlayService()
+            return
+        }
+        startInForeground()
+        overlayRunning = true
         handler.post(tick)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
-            stopSelf()
+            stopOverlayService()
             return START_NOT_STICKY
         }
+        if (!overlayRunning) return START_NOT_STICKY
         return START_STICKY
     }
 
     override fun onDestroy() {
         handler.removeCallbacks(tick)
-        overlay.hide()
+        if (::overlay.isInitialized) {
+            overlay.hide()
+        }
+        overlayRunning = false
         super.onDestroy()
     }
 
@@ -82,6 +97,15 @@ class StatsOverlayService : Service() {
         } else {
             startForeground(StatsNotificationFactory.NOTIFICATION_ID, notification)
         }
+    }
+
+    private fun stopOverlayService() {
+        overlayRunning = false
+        handler.removeCallbacks(tick)
+        if (::overlay.isInitialized) {
+            overlay.hide()
+        }
+        stopSelf()
     }
 
     private fun defaultSources(): MetricSources {
