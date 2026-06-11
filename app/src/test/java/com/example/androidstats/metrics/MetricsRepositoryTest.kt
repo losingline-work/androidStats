@@ -10,41 +10,85 @@ import org.junit.Test
 class MetricsRepositoryTest {
     @Test
     fun onlyReadsEnabledMetrics() {
+        val fakeSources = RecordingSources()
+        val enabledMetrics = listOf(MetricType.MEMORY, MetricType.CPU, MetricType.NETWORK_UP)
         val repository = MetricsRepository(
-            sources = fakeSources(),
+            sources = fakeSources.sources,
             clockMillis = { 1234L }
         )
 
         val snapshot = repository.snapshot(
-            AppSettings(enabledMetrics = listOf(MetricType.CPU, MetricType.MEMORY))
+            AppSettings(enabledMetrics = enabledMetrics)
         )
 
         assertEquals(1234L, snapshot.sampledAtMillis)
+        assertEquals(enabledMetrics, snapshot.readings.keys.toList())
         assertEquals(MetricReading.Available(25.0, "%"), snapshot.readings[MetricType.CPU])
         assertEquals(MetricReading.Available(512.0, "bytes"), snapshot.readings[MetricType.MEMORY])
+        assertEquals(
+            MetricReading.Available(2.0, "bytes_per_second"),
+            snapshot.readings[MetricType.NETWORK_UP]
+        )
         assertFalse(snapshot.readings.containsKey(MetricType.GPU))
+        assertEquals(1, fakeSources.memoryReads)
+        assertEquals(1, fakeSources.cpuReads)
+        assertEquals(1, fakeSources.networkUpReads)
+        assertEquals(0, fakeSources.batteryReads)
+        assertEquals(0, fakeSources.networkDownReads)
+        assertEquals(0, fakeSources.storageReads)
+        assertEquals(0, fakeSources.gpuReads)
     }
 
-    private fun fakeSources(): MetricSources {
-        return MetricSources(
+    private class RecordingSources {
+        var cpuReads = 0
+        var memoryReads = 0
+        var batteryReads = 0
+        var networkDownReads = 0
+        var networkUpReads = 0
+        var storageReads = 0
+        var gpuReads = 0
+
+        val sources = MetricSources(
             cpu = object : CpuMetricSource {
-                override fun readCpuPercent() = MetricReading.Available(25.0, "%")
+                override fun readCpuPercent(): MetricReading {
+                    cpuReads++
+                    return MetricReading.Available(25.0, "%")
+                }
             },
             memory = object : MemoryMetricSource {
-                override fun readUsedMemoryBytes() = MetricReading.Available(512.0, "bytes")
+                override fun readUsedMemoryBytes(): MetricReading {
+                    memoryReads++
+                    return MetricReading.Available(512.0, "bytes")
+                }
             },
             battery = object : BatteryMetricSource {
-                override fun readBatteryTemperatureCelsius() = MetricReading.Available(36.0, "celsius")
+                override fun readBatteryTemperatureCelsius(): MetricReading {
+                    batteryReads++
+                    error("BATTERY_TEMP should not be read")
+                }
             },
             network = object : NetworkMetricSource {
-                override fun readDownBytesPerSecond() = MetricReading.Available(1.0, "bytes_per_second")
-                override fun readUpBytesPerSecond() = MetricReading.Available(2.0, "bytes_per_second")
+                override fun readDownBytesPerSecond(): MetricReading {
+                    networkDownReads++
+                    error("NETWORK_DOWN should not be read")
+                }
+
+                override fun readUpBytesPerSecond(): MetricReading {
+                    networkUpReads++
+                    return MetricReading.Available(2.0, "bytes_per_second")
+                }
             },
             storage = object : StorageMetricSource {
-                override fun readUsedStorageBytes() = MetricReading.Available(3.0, "bytes")
+                override fun readUsedStorageBytes(): MetricReading {
+                    storageReads++
+                    error("STORAGE should not be read")
+                }
             },
             gpu = object : GpuMetricSource {
-                override fun readGpuUsagePercent() = MetricReading.Available(4.0, "%")
+                override fun readGpuUsagePercent(): MetricReading {
+                    gpuReads++
+                    error("GPU should not be read")
+                }
             }
         )
     }
