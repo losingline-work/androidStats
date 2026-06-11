@@ -8,6 +8,10 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.example.androidstats.R
+import com.example.androidstats.model.MetricDisplayItem
+import com.example.androidstats.model.MetricDisplayItems
+import com.example.androidstats.model.MetricFormatter
+import com.example.androidstats.model.MetricReading
 import com.example.androidstats.model.MetricSnapshot
 import com.example.androidstats.model.MetricText
 import com.example.androidstats.model.MetricType
@@ -48,28 +52,27 @@ class OverlayViewFactory(
         expanded: Boolean
     ) {
         recordSnapshot(snapshot)
-        val types = visibleTypes(settings, expanded)
-        while (root.childCount > types.size) {
+        val items = visibleItems(settings, expanded)
+        val rowCount = items.size + if (!expanded && items.isNotEmpty()) 1 else 0
+        while (root.childCount > rowCount) {
             root.removeViewAt(root.childCount - 1)
         }
-        types.forEachIndexed { index, type ->
-            val reading = snapshot.readings[type]
-            val label = MetricText.label(context, type)
-            val value = if (reading == null) {
-                context.getString(R.string.metric_empty)
-            } else {
-                MetricText.format(context, reading)
-            }
+        items.forEachIndexed { index, item ->
+            val label = context.getString(MetricText.labelRes(item))
+            val value = formattedValue(snapshot, item)
             val text = context.getString(R.string.metric_line, label, value)
             if (expanded) {
                 val row = chartRowAt(root, index)
                 rowLabel(row).text = text
-                rowSparkline(row).setSamples(history.samples(type))
+                rowSparkline(row).setSamples(chartSamples(item))
             } else {
                 val textView = textRowAt(root, index)
                 configureText(textView)
                 textView.text = text
             }
+        }
+        if (!expanded && items.isNotEmpty()) {
+            collapsedChartAt(root, items.size).setSamples(chartSamples(items.first()))
         }
     }
 
@@ -131,6 +134,60 @@ class OverlayViewFactory(
         return chart
     }
 
+    private fun collapsedChartAt(root: LinearLayout, index: Int): SparklineView {
+        val existing = root.getChildAt(index)
+        if (existing is SparklineView) return existing
+
+        val replacement = SparklineView(context)
+        replacement.layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            dp(34)
+        )
+        if (existing == null) {
+            root.addView(replacement)
+        } else {
+            root.removeViewAt(index)
+            root.addView(replacement, index)
+        }
+        return replacement
+    }
+
+    private fun formattedValue(snapshot: MetricSnapshot, item: MetricDisplayItem): String {
+        return when (item) {
+            is MetricDisplayItem.Single -> {
+                val reading = snapshot.readings[item.type]
+                if (reading == null) {
+                    context.getString(R.string.metric_empty)
+                } else {
+                    MetricText.format(context, reading)
+                }
+            }
+            MetricDisplayItem.Network -> context.getString(
+                R.string.metric_network_value,
+                networkPart(snapshot.readings[MetricType.NETWORK_DOWN]),
+                networkPart(snapshot.readings[MetricType.NETWORK_UP])
+            )
+        }
+    }
+
+    private fun networkPart(reading: MetricReading?): String {
+        return if (reading is MetricReading.Available) {
+            MetricFormatter.formatValue(reading)
+        } else {
+            context.getString(R.string.metric_empty)
+        }
+    }
+
+    private fun chartSamples(item: MetricDisplayItem): List<Double> {
+        return when (item) {
+            is MetricDisplayItem.Single -> history.samples(item.type)
+            MetricDisplayItem.Network -> history.combinedSamples(
+                MetricType.NETWORK_DOWN,
+                MetricType.NETWORK_UP
+            )
+        }
+    }
+
     private fun recordSnapshot(snapshot: MetricSnapshot) {
         if (lastRecordedSampleAtMillis == snapshot.sampledAtMillis) return
         history.record(snapshot)
@@ -141,12 +198,13 @@ class OverlayViewFactory(
         return (value * context.resources.displayMetrics.density).toInt()
     }
 
-    private fun visibleTypes(settings: AppSettings, expanded: Boolean): List<MetricType> {
-        return if (expanded) {
+    private fun visibleItems(settings: AppSettings, expanded: Boolean): List<MetricDisplayItem> {
+        val types = if (expanded) {
             settings.enabledMetrics
         } else {
             SettingsMutations.visibleCapsuleMetrics(settings)
         }
+        return MetricDisplayItems.fromMetricTypes(types)
     }
 
     companion object {

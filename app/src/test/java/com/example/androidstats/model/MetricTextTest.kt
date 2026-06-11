@@ -17,6 +17,12 @@ class MetricTextTest {
     }
 
     @Test
+    fun mapsDisplayItemsToStringResources() {
+        assertEquals(R.string.metric_cpu, MetricText.labelRes(MetricDisplayItem.Single(MetricType.CPU)))
+        assertEquals(R.string.metric_network, MetricText.labelRes(MetricDisplayItem.Network))
+    }
+
+    @Test
     fun mapsUnavailableReasonsToStringResources() {
         assertEquals(R.string.unavailable_permission_missing, MetricText.reasonRes(UnavailableReason.PermissionMissing))
         assertEquals(R.string.unavailable_not_supported, MetricText.reasonRes(UnavailableReason.NotSupported))

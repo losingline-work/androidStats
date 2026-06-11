@@ -29,11 +29,13 @@
     <string name="metric_cpu">CPU</string>
     <string name="metric_memory">内存</string>
     <string name="metric_battery">电池</string>
+    <string name="metric_network">网络</string>
     <string name="metric_network_down">下载</string>
     <string name="metric_network_up">上传</string>
     <string name="metric_storage">存储</string>
     <string name="metric_gpu">GPU</string>
     <string name="metric_line">%1$s：%2$s</string>
+    <string name="metric_network_value">↓%1$s ↑%2$s</string>
     <string name="metric_empty">--</string>
     <string name="unavailable_format">不可用：%1$s</string>
     <string name="unavailable_permission_missing">缺少权限</string>

@@ -29,11 +29,13 @@
     <string name="metric_cpu">CPU</string>
     <string name="metric_memory">Memory</string>
     <string name="metric_battery">Battery</string>
+    <string name="metric_network">Network</string>
     <string name="metric_network_down">Down</string>
     <string name="metric_network_up">Up</string>
     <string name="metric_storage">Storage</string>
     <string name="metric_gpu">GPU</string>
     <string name="metric_line">%1$s: %2$s</string>
+    <string name="metric_network_value">↓%1$s ↑%2$s</string>
     <string name="metric_empty">--</string>
     <string name="unavailable_format">Unavailable: %1$s</string>
     <string name="unavailable_permission_missing">permission missing</string>

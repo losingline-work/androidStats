@@ -41,6 +41,7 @@ class SettingsScreenTest {
         composeRule.onNodeWithText("Android Stats").assertIsDisplayed()
         composeRule.onNodeWithText("Status").assertIsDisplayed()
         composeRule.onNodeWithText("Capsule preview").assertIsDisplayed()
+        composeRule.onNodeWithText("CPU: --").assertIsDisplayed()
         composeRule.onNodeWithText("Metrics").assertIsDisplayed()
         composeRule.onNodeWithText("Capsule").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Opacity: 92%").performScrollTo().assertIsDisplayed()

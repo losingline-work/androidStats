@@ -47,6 +47,35 @@ class MetricTrendHistoryTest {
         assertEquals(emptyList<Double>(), history.samples(MetricType.CPU))
     }
 
+    @Test
+    fun combinesLatestSamplesForNetworkCharts() {
+        val history = MetricTrendHistory(maxSamples = 3)
+
+        history.record(
+            MetricSnapshot(
+                readings = mapOf(
+                    MetricType.NETWORK_DOWN to MetricReading.Available(100.0, "bytes_per_second"),
+                    MetricType.NETWORK_UP to MetricReading.Available(25.0, "bytes_per_second")
+                ),
+                sampledAtMillis = 1L
+            )
+        )
+        history.record(
+            MetricSnapshot(
+                readings = mapOf(
+                    MetricType.NETWORK_DOWN to MetricReading.Available(200.0, "bytes_per_second"),
+                    MetricType.NETWORK_UP to MetricReading.Available(50.0, "bytes_per_second")
+                ),
+                sampledAtMillis = 2L
+            )
+        )
+
+        assertEquals(
+            listOf(125.0, 250.0),
+            history.combinedSamples(MetricType.NETWORK_DOWN, MetricType.NETWORK_UP)
+        )
+    }
+
     private fun snapshot(
         cpu: Double? = null,
         memory: Double? = null

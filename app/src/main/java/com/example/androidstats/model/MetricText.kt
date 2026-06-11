@@ -19,6 +19,14 @@ object MetricText {
     }
 
     @StringRes
+    fun labelRes(item: MetricDisplayItem): Int {
+        return when (item) {
+            is MetricDisplayItem.Single -> labelRes(item.type)
+            MetricDisplayItem.Network -> R.string.metric_network
+        }
+    }
+
+    @StringRes
     fun reasonRes(reason: UnavailableReason): Int {
         return when (reason) {
             UnavailableReason.PermissionMissing -> R.string.unavailable_permission_missing

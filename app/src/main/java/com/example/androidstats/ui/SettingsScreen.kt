@@ -1,7 +1,6 @@
 package com.example.androidstats.ui
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -29,13 +28,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.androidstats.R
+import com.example.androidstats.model.MetricDisplayItem
+import com.example.androidstats.model.MetricDisplayItems
 import com.example.androidstats.model.MetricText
 import com.example.androidstats.model.MetricType
 import com.example.androidstats.settings.AppSettings
@@ -107,8 +107,8 @@ private fun StatusPanel(
                 Text(
                     stringResource(
                         R.string.metrics_enabled_count,
-                        settings.enabledMetrics.size,
-                        MetricType.entries.size
+                        enabledDisplayItems(settings).size,
+                        MetricDisplayItems.all.size
                     ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -145,14 +145,14 @@ private fun StatusPanel(
 
 @Composable
 private fun CapsulePreview(settings: AppSettings) {
-    val visibleMetrics = SettingsMutations.visibleCapsuleMetrics(settings)
+    val visibleItems = visibleCapsuleItems(settings)
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(8.dp),
         color = Color(0xFF14161A),
         border = BorderStroke(1.dp, Color(0xFF2E333A))
     ) {
-        if (visibleMetrics.isEmpty()) {
+        if (visibleItems.isEmpty()) {
             Text(
                 stringResource(R.string.metric_empty),
                 modifier = Modifier.padding(14.dp),
@@ -160,30 +160,21 @@ private fun CapsulePreview(settings: AppSettings) {
                 style = MaterialTheme.typography.bodyMedium
             )
         } else {
-            Row(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            Column(
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                visibleMetrics.forEach { type ->
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(7.dp))
-                            .background(Color(0xFF20242B))
-                            .padding(horizontal = 8.dp, vertical = 7.dp)
-                    ) {
-                        Text(
-                            stringResource(MetricText.labelRes(type)),
-                            color = Color(0xFFB7F7EA),
-                            style = MaterialTheme.typography.labelSmall
-                        )
-                        Text(
-                            stringResource(R.string.metric_empty),
-                            color = Color.White,
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
+                visibleItems.forEach { item ->
+                    Text(
+                        stringResource(
+                            R.string.metric_line,
+                            stringResource(MetricText.labelRes(item)),
+                            stringResource(R.string.metric_empty)
+                        ),
+                        color = Color.White,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Medium
+                    )
                 }
             }
         }
@@ -196,15 +187,15 @@ private fun MetricGrid(
     onSettingsChanged: (AppSettings) -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        MetricType.entries.chunked(2).forEach { rowTypes ->
+        MetricDisplayItems.all.chunked(2).forEach { rowTypes ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                rowTypes.forEach { type ->
+                rowTypes.forEach { item ->
                     MetricToggleChip(
-                        type = type,
-                        checked = type in settings.enabledMetrics,
+                        item = item,
+                        checked = isDisplayItemEnabled(settings, item),
                         modifier = Modifier.weight(1f),
                         onCheckedChange = { enabled ->
-                            onSettingsChanged(SettingsMutations.setMetricEnabled(settings, type, enabled))
+                            onSettingsChanged(setDisplayItemEnabled(settings, item, enabled))
                         }
                     )
                 }
@@ -218,7 +209,7 @@ private fun MetricGrid(
 
 @Composable
 private fun MetricToggleChip(
-    type: MetricType,
+    item: MetricDisplayItem,
     checked: Boolean,
     modifier: Modifier,
     onCheckedChange: (Boolean) -> Unit
@@ -227,7 +218,7 @@ private fun MetricToggleChip(
         modifier = modifier,
         selected = checked,
         onClick = { onCheckedChange(!checked) },
-        label = { Text(stringResource(MetricText.labelRes(type))) }
+        label = { Text(stringResource(MetricText.labelRes(item))) }
     )
 }
 
@@ -236,39 +227,39 @@ private fun CapsuleMetricList(
     settings: AppSettings,
     onSettingsChanged: (AppSettings) -> Unit
 ) {
-    val visibleCapsuleMetrics = SettingsMutations.visibleCapsuleMetrics(settings)
+    val visibleCapsuleItems = visibleCapsuleItems(settings)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        visibleCapsuleMetrics.forEach { type ->
-            val index = visibleCapsuleMetrics.indexOf(type)
+        visibleCapsuleItems.forEach { item ->
+            val index = visibleCapsuleItems.indexOf(item)
             CapsuleMetricRow(
-                type = type,
+                item = item,
                 checked = true,
-                modifier = Modifier.testTag("capsule-selected-${type.name}"),
+                modifier = Modifier.testTag("capsule-selected-${testName(item)}"),
                 onCheckedChange = { visible ->
-                    onSettingsChanged(SettingsMutations.setCapsuleMetricVisible(settings, type, visible))
+                    onSettingsChanged(setCapsuleDisplayItemVisible(settings, item, visible))
                 },
                 onMoveUp = {
                     onSettingsChanged(
-                        SettingsMutations.moveCapsuleMetric(settings, type, CapsuleMetricMoveDirection.Up)
+                        moveCapsuleDisplayItem(settings, item, CapsuleMetricMoveDirection.Up)
                     )
                 },
                 onMoveDown = {
                     onSettingsChanged(
-                        SettingsMutations.moveCapsuleMetric(settings, type, CapsuleMetricMoveDirection.Down)
+                        moveCapsuleDisplayItem(settings, item, CapsuleMetricMoveDirection.Down)
                     )
                 },
                 moveUpEnabled = index > 0,
-                moveDownEnabled = index in 0 until visibleCapsuleMetrics.lastIndex
+                moveDownEnabled = index in 0 until visibleCapsuleItems.lastIndex
             )
         }
-        settings.enabledMetrics
-            .filterNot { it in visibleCapsuleMetrics }
-            .forEach { type ->
+        enabledDisplayItems(settings)
+            .filterNot { it in visibleCapsuleItems }
+            .forEach { item ->
                 CapsuleMetricRow(
-                    type = type,
+                    item = item,
                     checked = false,
                     onCheckedChange = { visible ->
-                        onSettingsChanged(SettingsMutations.setCapsuleMetricVisible(settings, type, visible))
+                        onSettingsChanged(setCapsuleDisplayItemVisible(settings, item, visible))
                     }
                 )
             }
@@ -277,7 +268,7 @@ private fun CapsuleMetricList(
 
 @Composable
 private fun CapsuleMetricRow(
-    type: MetricType,
+    item: MetricDisplayItem,
     checked: Boolean,
     modifier: Modifier = Modifier,
     onCheckedChange: (Boolean) -> Unit,
@@ -291,7 +282,7 @@ private fun CapsuleMetricRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Checkbox(checked = checked, onCheckedChange = onCheckedChange)
-        Text(stringResource(MetricText.labelRes(type)), modifier = Modifier.weight(1f))
+        Text(stringResource(MetricText.labelRes(item)), modifier = Modifier.weight(1f))
         if (checked) {
             OutlinedButton(onClick = onMoveUp, enabled = moveUpEnabled) {
                 Text(stringResource(R.string.action_up))
@@ -301,6 +292,87 @@ private fun CapsuleMetricRow(
                 Text(stringResource(R.string.action_down))
             }
         }
+    }
+}
+
+private fun enabledDisplayItems(settings: AppSettings): List<MetricDisplayItem> {
+    return MetricDisplayItems.fromMetricTypes(settings.enabledMetrics)
+}
+
+private fun visibleCapsuleItems(settings: AppSettings): List<MetricDisplayItem> {
+    return MetricDisplayItems.fromMetricTypes(SettingsMutations.visibleCapsuleMetrics(settings))
+}
+
+private fun isDisplayItemEnabled(settings: AppSettings, item: MetricDisplayItem): Boolean {
+    return when (item) {
+        is MetricDisplayItem.Single -> item.type in settings.enabledMetrics
+        MetricDisplayItem.Network ->
+            MetricType.NETWORK_DOWN in settings.enabledMetrics ||
+                MetricType.NETWORK_UP in settings.enabledMetrics
+    }
+}
+
+private fun setDisplayItemEnabled(
+    settings: AppSettings,
+    item: MetricDisplayItem,
+    enabled: Boolean
+): AppSettings {
+    return when (item) {
+        is MetricDisplayItem.Single -> SettingsMutations.setMetricEnabled(settings, item.type, enabled)
+        MetricDisplayItem.Network -> SettingsMutations.setMetricEnabled(
+            SettingsMutations.setMetricEnabled(settings, MetricType.NETWORK_DOWN, enabled),
+            MetricType.NETWORK_UP,
+            enabled
+        )
+    }
+}
+
+private fun setCapsuleDisplayItemVisible(
+    settings: AppSettings,
+    item: MetricDisplayItem,
+    visible: Boolean
+): AppSettings {
+    return when (item) {
+        is MetricDisplayItem.Single -> SettingsMutations.setCapsuleMetricVisible(settings, item.type, visible)
+        MetricDisplayItem.Network -> {
+            if (visible) {
+                SettingsMutations.setCapsuleMetricVisible(settings, MetricType.NETWORK_DOWN, true)
+            } else {
+                SettingsMutations.setCapsuleMetricVisible(
+                    SettingsMutations.setCapsuleMetricVisible(settings, MetricType.NETWORK_DOWN, false),
+                    MetricType.NETWORK_UP,
+                    false
+                )
+            }
+        }
+    }
+}
+
+private fun moveCapsuleDisplayItem(
+    settings: AppSettings,
+    item: MetricDisplayItem,
+    direction: CapsuleMetricMoveDirection
+): AppSettings {
+    return SettingsMutations.moveCapsuleMetric(settings, representativeMetric(settings, item), direction)
+}
+
+private fun representativeMetric(settings: AppSettings, item: MetricDisplayItem): MetricType {
+    return when (item) {
+        is MetricDisplayItem.Single -> item.type
+        MetricDisplayItem.Network -> {
+            if (MetricType.NETWORK_DOWN in settings.capsuleMetrics) {
+                MetricType.NETWORK_DOWN
+            } else {
+                MetricType.NETWORK_UP
+            }
+        }
+    }
+}
+
+private fun testName(item: MetricDisplayItem): String {
+    return when (item) {
+        is MetricDisplayItem.Single -> item.type.name
+        MetricDisplayItem.Network -> "NETWORK"
     }
 }
 

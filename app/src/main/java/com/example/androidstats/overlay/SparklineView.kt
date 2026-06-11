@@ -3,26 +3,48 @@ package com.example.androidstats.overlay
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.RectF
+import android.graphics.Shader
 import android.view.View
 import kotlin.math.abs
 
 class SparklineView(context: Context) : View(context) {
-    private val linePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.rgb(72, 210, 190)
-        strokeWidth = 3f
+    private val panelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.argb(42, 255, 255, 255)
+        style = Paint.Style.FILL
+    }
+    private val gridPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.argb(34, 255, 255, 255)
+        strokeWidth = 1f
+        style = Paint.Style.STROKE
+    }
+    private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+    }
+    private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.argb(96, 77, 229, 205)
+        strokeWidth = 7f
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
         strokeJoin = Paint.Join.ROUND
     }
-    private val baselinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.argb(72, 255, 255, 255)
-        strokeWidth = 1f
+    private val linePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        strokeWidth = 3.5f
         style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
+    }
+    private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.rgb(220, 255, 248)
+        style = Paint.Style.FILL
     }
     private val samples = mutableListOf<Double>()
     private val path = Path()
+    private val fillPath = Path()
+    private val panel = RectF()
 
     fun setSamples(values: List<Double>) {
         samples.clear()
@@ -34,31 +56,87 @@ class SparklineView(context: Context) : View(context) {
         super.onDraw(canvas)
         if (width <= 0 || height <= 0) return
 
-        val centerY = height / 2f
-        canvas.drawLine(0f, centerY, width.toFloat(), centerY, baselinePaint)
+        val inset = 3f
+        panel.set(inset, inset, width - inset, height - inset)
+        canvas.drawRoundRect(panel, 8f, 8f, panelPaint)
+        drawGrid(canvas, panel)
         if (samples.isEmpty()) return
 
         val min = samples.minOrNull() ?: return
         val max = samples.maxOrNull() ?: return
         val flat = abs(max - min) < 0.0001
+        linePaint.shader = LinearGradient(
+            panel.left,
+            0f,
+            panel.right,
+            0f,
+            intArrayOf(Color.rgb(92, 244, 220), Color.rgb(91, 167, 255)),
+            null,
+            Shader.TileMode.CLAMP
+        )
+        fillPaint.shader = LinearGradient(
+            0f,
+            panel.top,
+            0f,
+            panel.bottom,
+            intArrayOf(Color.argb(82, 92, 244, 220), Color.argb(0, 92, 244, 220)),
+            null,
+            Shader.TileMode.CLAMP
+        )
         if (samples.size == 1 || flat) {
-            canvas.drawLine(0f, centerY, width.toFloat(), centerY, linePaint)
+            val centerY = panel.centerY()
+            canvas.drawLine(panel.left, centerY, panel.right, centerY, glowPaint)
+            canvas.drawLine(panel.left, centerY, panel.right, centerY, linePaint)
+            canvas.drawCircle(panel.right, centerY, 3.5f, dotPaint)
             return
         }
-        val range = max - min
-        val stepX = width.toFloat() / (samples.size - 1)
 
+        val points = samples.mapIndexed { index, value ->
+            val normalized = ((value - min) / (max - min)).coerceIn(0.0, 1.0)
+            val x = panel.left + index * (panel.width() / (samples.size - 1))
+            val y = panel.bottom - (normalized.toFloat() * panel.height())
+            x to y
+        }
+
+        buildSmoothPath(points)
+        fillPath.reset()
+        fillPath.addPath(path)
+        fillPath.lineTo(points.last().first, panel.bottom)
+        fillPath.lineTo(points.first().first, panel.bottom)
+        fillPath.close()
+
+        canvas.drawPath(fillPath, fillPaint)
+        canvas.drawPath(path, glowPaint)
+        canvas.drawPath(path, linePaint)
+        canvas.drawCircle(points.last().first, points.last().second, 3.5f, dotPaint)
+
+        linePaint.shader = null
+        fillPaint.shader = null
+    }
+
+    private fun drawGrid(canvas: Canvas, bounds: RectF) {
+        val step = bounds.height() / 3f
+        repeat(2) { index ->
+            val y = bounds.top + step * (index + 1)
+            canvas.drawLine(bounds.left + 4f, y, bounds.right - 4f, y, gridPaint)
+        }
+    }
+
+    private fun buildSmoothPath(points: List<Pair<Float, Float>>) {
         path.reset()
-        samples.forEachIndexed { index, value ->
-            val x = index * stepX
-            val normalized = ((value - min) / range).coerceIn(0.0, 1.0)
-            val y = height.toFloat() - (normalized.toFloat() * height.toFloat())
+        points.forEachIndexed { index, point ->
+            val x = point.first
+            val y = point.second
             if (index == 0) {
                 path.moveTo(x, y)
             } else {
-                path.lineTo(x, y)
+                val previous = points[index - 1]
+                val midX = (previous.first + x) / 2f
+                val midY = (previous.second + y) / 2f
+                path.quadTo(previous.first, previous.second, midX, midY)
             }
         }
-        canvas.drawPath(path, linePaint)
+        val last = points.last()
+        path.lineTo(last.first, last.second)
     }
 }

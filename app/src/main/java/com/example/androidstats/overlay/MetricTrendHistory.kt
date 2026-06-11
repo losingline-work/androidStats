@@ -22,6 +22,14 @@ class MetricTrendHistory(
         return samples[type]?.toList().orEmpty()
     }
 
+    fun combinedSamples(first: MetricType, second: MetricType): List<Double> {
+        val firstSamples = samples(first)
+        val secondSamples = samples(second)
+        return firstSamples.zip(secondSamples) { firstValue, secondValue ->
+            firstValue + secondValue
+        }
+    }
+
     private fun append(type: MetricType, value: Double) {
         val values = samples.getOrPut(type) { ArrayDeque() }
         values.addLast(value)
