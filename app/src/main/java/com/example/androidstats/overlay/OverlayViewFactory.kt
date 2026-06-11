@@ -62,7 +62,11 @@ class OverlayViewFactory(
         root.background = GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
             cornerRadius = dp(CAPSULE_CORNER_RADIUS_DP).toFloat()
-            setColor(Color.argb(alphaForOpacityPercent(settings.opacityPercent), 20, 22, 26))
+            setColor(Color.argb(alphaForOpacityPercent(settings.opacityPercent), 13, 15, 18))
+            setStroke(
+                dp(CAPSULE_STROKE_WIDTH_DP),
+                Color.argb(CAPSULE_STROKE_ALPHA, 255, 255, 255)
+            )
         }
     }
 
@@ -296,12 +300,14 @@ class OverlayViewFactory(
         private const val EXPANDED_HORIZONTAL_PADDING_DP = 10
         private const val EXPANDED_VERTICAL_PADDING_DP = 7
         private const val CHART_ROW_TAG = "chart-row"
-        private const val CAPSULE_CORNER_RADIUS_DP = 18
+        private const val CAPSULE_CORNER_RADIUS_DP = 20
         internal const val CAPSULE_HORIZONTAL_PADDING_DP = 6
         internal const val CAPSULE_VERTICAL_PADDING_DP = 9
         internal const val CAPSULE_ITEM_SPACING_DP = 7
         internal const val CAPSULE_TEXT_ROW_COUNT = 1
         internal const val CAPSULE_CHART_HEIGHT_DP = 48
+        internal const val CAPSULE_STROKE_WIDTH_DP = 1
+        internal const val CAPSULE_STROKE_ALPHA = 48
         internal const val COLLAPSED_TEXT_ROW_TAG = "collapsed-text-row"
 
         internal fun alphaForOpacityPercent(opacityPercent: Int): Int {

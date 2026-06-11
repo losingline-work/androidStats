@@ -3,6 +3,7 @@ package com.example.androidstats.ui
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -41,6 +42,7 @@ import com.example.androidstats.model.MetricText
 import com.example.androidstats.model.MetricType
 import com.example.androidstats.settings.AppSettings
 import com.example.androidstats.settings.CapsuleMetricMoveDirection
+import com.example.androidstats.settings.RefreshIntervals
 import com.example.androidstats.settings.SettingsMutations
 import kotlin.math.roundToInt
 
@@ -149,9 +151,9 @@ private fun CapsulePreview(settings: AppSettings) {
     val visibleItems = visibleCapsuleItems(settings)
     Surface(
         modifier = Modifier.wrapContentWidth(Alignment.Start),
-        shape = RoundedCornerShape(18.dp),
-        color = Color(0xFF14161A),
-        border = BorderStroke(1.dp, Color(0xFF2E333A))
+        shape = RoundedCornerShape(20.dp),
+        color = Color(0xE60D0F12),
+        border = BorderStroke(1.dp, Color(0x30FFFFFF))
     ) {
         if (visibleItems.isEmpty()) {
             Text(
@@ -384,12 +386,15 @@ private fun ControlsSection(
     onSettingsChanged: (AppSettings) -> Unit
 ) {
     SectionTitle(stringResource(R.string.section_refresh))
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf(500L, 1_000L, 2_000L, 5_000L).forEach { millis ->
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        RefreshIntervals.supportedMillis.forEach { millis ->
             FilterChip(
                 selected = settings.refreshMillis == millis,
                 onClick = { onSettingsChanged(settings.copy(refreshMillis = millis)) },
-                label = { Text("${millis / 1000.0}s") }
+                label = { Text(RefreshIntervals.labelFor(millis)) }
             )
         }
     }
