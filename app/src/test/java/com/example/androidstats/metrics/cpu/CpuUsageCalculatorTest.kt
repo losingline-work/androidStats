@@ -13,4 +13,14 @@ class CpuUsageCalculatorTest {
 
         assertEquals(46.67, usage, 0.01)
     }
+
+    @Test
+    fun returnsZeroWhenTotalDeltaIsNotPositive() {
+        val previous = CpuStat(user = 100, nice = 0, system = 50, idle = 850, iowait = 0, irq = 0, softIrq = 0, steal = 0)
+        val current = CpuStat(user = 100, nice = 0, system = 50, idle = 850, iowait = 0, irq = 0, softIrq = 0, steal = 0)
+
+        val usage = CpuUsageCalculator.calculatePercent(previous, current)
+
+        assertEquals(0.0, usage, 0.0)
+    }
 }
