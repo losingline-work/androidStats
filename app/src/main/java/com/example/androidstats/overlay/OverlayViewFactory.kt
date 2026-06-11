@@ -18,7 +18,7 @@ class OverlayViewFactory(
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(20, 12, 20, 12)
-            setBackgroundColor(Color.argb(settings.opacityPercent * 255 / 100, 20, 22, 26))
+            setBackgroundColor(Color.argb(alphaForOpacityPercent(settings.opacityPercent), 20, 22, 26))
         }
         val types = if (expanded) settings.enabledMetrics else settings.capsuleMetrics
         types.forEach { type ->
@@ -35,5 +35,11 @@ class OverlayViewFactory(
             root.addView(text)
         }
         return root
+    }
+
+    companion object {
+        internal fun alphaForOpacityPercent(opacityPercent: Int): Int {
+            return opacityPercent.coerceIn(0, 100) * 255 / 100
+        }
     }
 }
