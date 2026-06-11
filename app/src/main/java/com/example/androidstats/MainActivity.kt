@@ -1,38 +1,87 @@
 package com.example.androidstats
 
+import android.Manifest
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import com.example.androidstats.settings.AppSettings
+import com.example.androidstats.settings.SharedPreferencesSettingsStore
+import com.example.androidstats.ui.AppRoot
+import com.example.androidstats.ui.PermissionState
 
 class MainActivity : ComponentActivity() {
+    private lateinit var store: SharedPreferencesSettingsStore
+    private var currentSettings = AppSettings()
+
+    private val notificationPermission = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { recreate() }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        store = SharedPreferencesSettingsStore(this)
+        currentSettings = store.load()
+        render()
+    }
+
+    private fun render() {
         setContent {
-            AndroidStatsApp()
+            AppRoot(
+                settings = currentSettings,
+                permissionState = readPermissionState(),
+                onSettingsChanged = { settings ->
+                    currentSettings = settings
+                    store.save(settings)
+                    render()
+                },
+                onStartOverlay = { startOverlayService() },
+                onStopOverlay = { stopOverlayService() },
+                onOpenOverlayPermission = { openOverlayPermission() },
+                onRequestNotificationPermission = { requestNotificationPermission() },
+                onOpenBatterySettings = { openBatterySettings() }
+            )
         }
     }
-}
 
-@Composable
-private fun AndroidStatsApp() {
-    MaterialTheme {
-        Surface(modifier = Modifier.fillMaxSize()) {
-            Box(contentAlignment = Alignment.Center) {
-                Text(
-                    text = "Android Stats",
-                    modifier = Modifier.padding(24.dp)
-                )
-            }
+    private fun readPermissionState(): PermissionState {
+        val power = getSystemService(PowerManager::class.java)
+        val canPostNotifications = Build.VERSION.SDK_INT < 33 ||
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        return PermissionState(
+            canDrawOverlays = Settings.canDrawOverlays(this),
+            canPostNotifications = canPostNotifications,
+            ignoringBatteryOptimizations = power?.isIgnoringBatteryOptimizations(packageName) == true
+        )
+    }
+
+    private fun startOverlayService() {
+        val intent = Intent(this, Class.forName("com.example.androidstats.overlay.StatsOverlayService"))
+        ContextCompat.startForegroundService(this, intent)
+    }
+
+    private fun stopOverlayService() {
+        val intent = Intent(this, Class.forName("com.example.androidstats.overlay.StatsOverlayService"))
+        stopService(intent)
+    }
+
+    private fun openOverlayPermission() {
+        startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+    }
+
+    private fun requestNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= 33) {
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
+    }
+
+    private fun openBatterySettings() {
+        startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
     }
 }
