@@ -8,8 +8,10 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import androidx.core.app.ServiceCompat
+import com.example.androidstats.metrics.GpuMetricSource
 import com.example.androidstats.metrics.MetricSources
 import com.example.androidstats.metrics.MetricsRepository
+import com.example.androidstats.metrics.advanced.SysfsGpuProvider
 import com.example.androidstats.metrics.cpu.ProcCpuMetricSource
 import com.example.androidstats.metrics.platform.AndroidBatteryMetricSource
 import com.example.androidstats.metrics.platform.AndroidMemoryMetricSource
@@ -109,10 +111,15 @@ class StatsOverlayService : Service() {
     }
 
     private fun defaultSources(): MetricSources {
-        val unavailableGpu = object : com.example.androidstats.metrics.GpuMetricSource {
+        val unavailableGpu = object : GpuMetricSource {
             override fun readGpuUsagePercent(): MetricReading {
                 return MetricReading.Unavailable(UnavailableReason.NotSupported)
             }
+        }
+        val gpuSource = if (store.load().advancedModeEnabled) {
+            SysfsGpuProvider()
+        } else {
+            unavailableGpu
         }
         return MetricSources(
             cpu = object : com.example.androidstats.metrics.CpuMetricSource {
@@ -123,7 +130,7 @@ class StatsOverlayService : Service() {
             battery = AndroidBatteryMetricSource(this),
             network = AndroidNetworkMetricSource(),
             storage = AndroidStorageMetricSource(),
-            gpu = unavailableGpu
+            gpu = gpuSource
         )
     }
 
