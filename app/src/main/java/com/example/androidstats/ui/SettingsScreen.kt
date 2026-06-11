@@ -20,7 +20,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.example.androidstats.R
+import com.example.androidstats.model.MetricText
 import com.example.androidstats.model.MetricType
 import com.example.androidstats.settings.AppSettings
 import com.example.androidstats.settings.CapsuleMetricMoveDirection
@@ -45,22 +48,34 @@ fun SettingsScreen(
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
-        Text("Android Stats", style = MaterialTheme.typography.headlineMedium)
+        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
 
-        SectionTitle("Overlay")
+        SectionTitle(stringResource(R.string.section_overlay))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Button(onClick = onStartOverlay, enabled = permissionState.canDrawOverlays) {
-                Text("Start")
+                Text(stringResource(R.string.action_start))
             }
             OutlinedButton(onClick = onStopOverlay) {
-                Text("Stop")
+                Text(stringResource(R.string.action_stop))
             }
         }
-        PermissionRow("Draw over apps", permissionState.canDrawOverlays, onOpenOverlayPermission)
-        PermissionRow("Notifications", permissionState.canPostNotifications, onRequestNotificationPermission)
-        PermissionRow("Battery unrestricted", permissionState.ignoringBatteryOptimizations, onOpenBatterySettings)
+        PermissionRow(
+            stringResource(R.string.permission_draw_over_apps),
+            permissionState.canDrawOverlays,
+            onOpenOverlayPermission
+        )
+        PermissionRow(
+            stringResource(R.string.permission_notifications),
+            permissionState.canPostNotifications,
+            onRequestNotificationPermission
+        )
+        PermissionRow(
+            stringResource(R.string.permission_battery_unrestricted),
+            permissionState.ignoringBatteryOptimizations,
+            onOpenBatterySettings
+        )
 
-        SectionTitle("Metrics")
+        SectionTitle(stringResource(R.string.section_metrics))
         MetricType.entries.forEach { type ->
             val checked = type in settings.enabledMetrics
             Row(
@@ -73,11 +88,11 @@ fun SettingsScreen(
                         onSettingsChanged(SettingsMutations.setMetricEnabled(settings, type, enabled))
                     }
                 )
-                Text(type.label)
+                Text(stringResource(MetricText.labelRes(type)))
             }
         }
 
-        SectionTitle("Capsule")
+        SectionTitle(stringResource(R.string.section_capsule))
         val visibleCapsuleMetrics = SettingsMutations.visibleCapsuleMetrics(settings)
         visibleCapsuleMetrics.forEach { type ->
             val index = visibleCapsuleMetrics.indexOf(type)
@@ -93,7 +108,7 @@ fun SettingsScreen(
                         onSettingsChanged(SettingsMutations.setCapsuleMetricVisible(settings, type, visible))
                     }
                 )
-                Text(type.label, modifier = Modifier.weight(1f))
+                Text(stringResource(MetricText.labelRes(type)), modifier = Modifier.weight(1f))
                 OutlinedButton(
                     onClick = {
                         onSettingsChanged(
@@ -106,7 +121,7 @@ fun SettingsScreen(
                     },
                     enabled = index > 0
                 ) {
-                    Text("Up")
+                    Text(stringResource(R.string.action_up))
                 }
                 OutlinedButton(
                     onClick = {
@@ -120,7 +135,7 @@ fun SettingsScreen(
                     },
                     enabled = index in 0 until visibleCapsuleMetrics.lastIndex
                 ) {
-                    Text("Down")
+                    Text(stringResource(R.string.action_down))
                 }
             }
         }
@@ -139,11 +154,14 @@ fun SettingsScreen(
                             )
                         }
                     )
-                    Text(type.label, modifier = Modifier.weight(1f))
+                    Text(stringResource(MetricText.labelRes(type)), modifier = Modifier.weight(1f))
                 }
             }
 
-        Text("Opacity: ${settings.opacityPercent}%", style = MaterialTheme.typography.bodyLarge)
+        Text(
+            stringResource(R.string.opacity_percent, settings.opacityPercent),
+            style = MaterialTheme.typography.bodyLarge
+        )
         Slider(
             value = settings.opacityPercent.toFloat(),
             onValueChange = { value ->
@@ -153,7 +171,7 @@ fun SettingsScreen(
             steps = 9
         )
 
-        SectionTitle("Refresh")
+        SectionTitle(stringResource(R.string.section_refresh))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(500L, 1_000L, 2_000L, 5_000L).forEach { millis ->
                 FilterChip(
@@ -164,9 +182,9 @@ fun SettingsScreen(
             }
         }
 
-        SectionTitle("Advanced")
+        SectionTitle(stringResource(R.string.section_advanced))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Advanced mode", modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.advanced_mode), modifier = Modifier.weight(1f))
             Switch(
                 checked = settings.advancedModeEnabled,
                 onCheckedChange = { onSettingsChanged(settings.copy(advancedModeEnabled = it)) }
@@ -187,9 +205,12 @@ private fun PermissionRow(label: String, granted: Boolean, onClick: () -> Unit) 
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text("$label: ${if (granted) "OK" else "Missing"}")
+        val status = stringResource(
+            if (granted) R.string.permission_ok else R.string.permission_missing
+        )
+        Text(stringResource(R.string.permission_status, label, status))
         OutlinedButton(onClick = onClick, enabled = !granted) {
-            Text("Open")
+            Text(stringResource(R.string.action_open))
         }
     }
 }

@@ -6,8 +6,9 @@ import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
-import com.example.androidstats.model.MetricFormatter
+import com.example.androidstats.R
 import com.example.androidstats.model.MetricSnapshot
+import com.example.androidstats.model.MetricText
 import com.example.androidstats.settings.AppSettings
 import com.example.androidstats.settings.SettingsMutations
 
@@ -31,11 +32,13 @@ class OverlayViewFactory(
             val text = TextView(context).apply {
                 setTextColor(Color.WHITE)
                 textSize = 12f
-                text = if (reading == null) {
-                    "${type.label}: --"
+                val label = MetricText.label(context, type)
+                val value = if (reading == null) {
+                    context.getString(R.string.metric_empty)
                 } else {
-                    "${type.label}: ${MetricFormatter.format(type, reading)}"
+                    MetricText.format(context, reading)
                 }
+                text = context.getString(R.string.metric_line, label, value)
             }
             root.addView(text)
         }

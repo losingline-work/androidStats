@@ -6,12 +6,12 @@ import kotlin.math.roundToLong
 object MetricFormatter {
     fun format(type: MetricType, reading: MetricReading): String {
         return when (reading) {
-            is MetricReading.Available -> formatAvailable(type, reading)
+            is MetricReading.Available -> formatValue(reading)
             is MetricReading.Unavailable -> "Unavailable: ${formatReason(reading.reason)}"
         }
     }
 
-    private fun formatAvailable(type: MetricType, reading: MetricReading.Available): String {
+    fun formatValue(reading: MetricReading.Available): String {
         return when (reading.unit) {
             "%" -> "${reading.value.roundToLong()}%"
             "bytes" -> formatBytes(reading.value)
