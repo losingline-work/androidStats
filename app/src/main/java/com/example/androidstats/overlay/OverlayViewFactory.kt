@@ -22,6 +22,7 @@ class OverlayViewFactory(
     private val context: Context
 ) {
     private val history = MetricTrendHistory()
+    private val scaleTrackers = mutableMapOf<MetricDisplayItem, SparklineScaleTracker>()
     private var lastRecordedSampleAtMillis: Long? = null
 
     fun create(snapshot: MetricSnapshot, settings: AppSettings, expanded: Boolean): View {
@@ -62,9 +63,10 @@ class OverlayViewFactory(
             val value = formattedValue(snapshot, item)
             val text = context.getString(R.string.metric_line, label, value)
             if (expanded) {
+                val samples = chartSamples(item)
                 val row = chartRowAt(root, index)
                 rowLabel(row).text = text
-                rowSparkline(row).setSamples(chartSamples(item))
+                rowSparkline(row).setSamples(samples, rangeFor(item, samples))
             } else {
                 val textView = textRowAt(root, index)
                 configureText(textView)
@@ -72,7 +74,9 @@ class OverlayViewFactory(
             }
         }
         if (!expanded && items.isNotEmpty()) {
-            collapsedChartAt(root, items.size).setSamples(chartSamples(items.first()))
+            val item = items.first()
+            val samples = chartSamples(item)
+            collapsedChartAt(root, items.size).setSamples(samples, rangeFor(item, samples))
         }
     }
 
@@ -186,6 +190,22 @@ class OverlayViewFactory(
                 MetricType.NETWORK_UP
             )
         }
+    }
+
+    private fun rangeFor(item: MetricDisplayItem, samples: List<Double>): SparklineRange {
+        return scaleTrackers.getOrPut(item) {
+            when (item) {
+                is MetricDisplayItem.Single -> when (item.type) {
+                    MetricType.CPU, MetricType.GPU -> SparklineScaleTracker.fixed(0.0, 100.0)
+                    MetricType.BATTERY_TEMP -> SparklineScaleTracker.fixed(0.0, 60.0)
+                    MetricType.NETWORK_DOWN,
+                    MetricType.NETWORK_UP,
+                    MetricType.MEMORY,
+                    MetricType.STORAGE -> SparklineScaleTracker.dynamic()
+                }
+                MetricDisplayItem.Network -> SparklineScaleTracker.dynamic(minimumMax = 1024.0)
+            }
+        }.rangeFor(samples)
     }
 
     private fun recordSnapshot(snapshot: MetricSnapshot) {

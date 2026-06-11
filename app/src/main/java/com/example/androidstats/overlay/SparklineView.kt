@@ -9,7 +9,6 @@ import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Shader
 import android.view.View
-import kotlin.math.abs
 
 class SparklineView(context: Context) : View(context) {
     private val panelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -45,10 +44,12 @@ class SparklineView(context: Context) : View(context) {
     private val path = Path()
     private val fillPath = Path()
     private val panel = RectF()
+    private var range = SparklineRange(0.0, 100.0)
 
-    fun setSamples(values: List<Double>) {
+    fun setSamples(values: List<Double>, range: SparklineRange = SparklineRange(0.0, 100.0)) {
         samples.clear()
         samples.addAll(values.filter { it.isFinite() })
+        this.range = range
         invalidate()
     }
 
@@ -62,9 +63,8 @@ class SparklineView(context: Context) : View(context) {
         drawGrid(canvas, panel)
         if (samples.isEmpty()) return
 
-        val min = samples.minOrNull() ?: return
-        val max = samples.maxOrNull() ?: return
-        val flat = abs(max - min) < 0.0001
+        val min = range.min
+        val max = range.max
         linePaint.shader = LinearGradient(
             panel.left,
             0f,
@@ -83,18 +83,19 @@ class SparklineView(context: Context) : View(context) {
             null,
             Shader.TileMode.CLAMP
         )
-        if (samples.size == 1 || flat) {
-            val centerY = panel.centerY()
-            canvas.drawLine(panel.left, centerY, panel.right, centerY, glowPaint)
-            canvas.drawLine(panel.left, centerY, panel.right, centerY, linePaint)
-            canvas.drawCircle(panel.right, centerY, 3.5f, dotPaint)
+        if (samples.size == 1 || samples.all { it == samples.first() }) {
+            val y = yFor(samples.last(), panel, min, max)
+            canvas.drawLine(panel.left, y, panel.right, y, glowPaint)
+            canvas.drawLine(panel.left, y, panel.right, y, linePaint)
+            canvas.drawCircle(panel.right, y, 3.5f, dotPaint)
+            linePaint.shader = null
+            fillPaint.shader = null
             return
         }
 
         val points = samples.mapIndexed { index, value ->
-            val normalized = ((value - min) / (max - min)).coerceIn(0.0, 1.0)
             val x = panel.left + index * (panel.width() / (samples.size - 1))
-            val y = panel.bottom - (normalized.toFloat() * panel.height())
+            val y = yFor(value, panel, min, max)
             x to y
         }
 
@@ -112,6 +113,12 @@ class SparklineView(context: Context) : View(context) {
 
         linePaint.shader = null
         fillPaint.shader = null
+    }
+
+    private fun yFor(value: Double, bounds: RectF, min: Double, max: Double): Float {
+        val safeRange = (max - min).takeIf { it > 0.0001 } ?: 1.0
+        val normalized = ((value - min) / safeRange).coerceIn(0.0, 1.0)
+        return bounds.bottom - (normalized.toFloat() * bounds.height())
     }
 
     private fun drawGrid(canvas: Canvas, bounds: RectF) {
