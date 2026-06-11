@@ -76,7 +76,7 @@ class OverlayViewFactory(
         settings: AppSettings,
         expanded: Boolean
     ) {
-        recordSnapshot(snapshot)
+        recordSnapshot(snapshot, settings.refreshMillis)
         val items = visibleItems(settings, expanded)
         val rowCount = if (expanded) {
             items.size
@@ -277,9 +277,9 @@ class OverlayViewFactory(
         }.rangeFor(samples)
     }
 
-    private fun recordSnapshot(snapshot: MetricSnapshot) {
+    private fun recordSnapshot(snapshot: MetricSnapshot, refreshMillis: Long) {
         if (lastRecordedSampleAtMillis == snapshot.sampledAtMillis) return
-        history.record(snapshot)
+        history.record(snapshot, refreshMillis)
         lastRecordedSampleAtMillis = snapshot.sampledAtMillis
     }
 

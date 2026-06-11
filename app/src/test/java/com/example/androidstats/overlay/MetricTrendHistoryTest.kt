@@ -30,6 +30,40 @@ class MetricTrendHistoryTest {
     }
 
     @Test
+    fun twentySecondWindowCapacityFollowsRefreshInterval() {
+        assertEquals(200, MetricTrendHistory.maxSamplesForRefreshMillis(100L))
+        assertEquals(80, MetricTrendHistory.maxSamplesForRefreshMillis(250L))
+        assertEquals(40, MetricTrendHistory.maxSamplesForRefreshMillis(500L))
+        assertEquals(20, MetricTrendHistory.maxSamplesForRefreshMillis(1_000L))
+        assertEquals(4, MetricTrendHistory.maxSamplesForRefreshMillis(5_000L))
+    }
+
+    @Test
+    fun fastRefreshKeepsTwentySecondsOfSamples() {
+        val history = MetricTrendHistory()
+
+        repeat(201) { index ->
+            history.record(snapshot(cpu = index.toDouble()), refreshMillis = 100L)
+        }
+
+        assertEquals(200, history.samples(MetricType.CPU).size)
+        assertEquals(1.0, history.samples(MetricType.CPU).first(), 0.0)
+        assertEquals(200.0, history.samples(MetricType.CPU).last(), 0.0)
+    }
+
+    @Test
+    fun slowerRefreshTrimsToTwentySecondWindow() {
+        val history = MetricTrendHistory()
+
+        repeat(21) { index ->
+            history.record(snapshot(cpu = index.toDouble()), refreshMillis = 1_000L)
+        }
+
+        assertEquals(20, history.samples(MetricType.CPU).size)
+        assertEquals(1.0, history.samples(MetricType.CPU).first(), 0.0)
+    }
+
+    @Test
     fun ignoresUnavailableReadings() {
         val history = MetricTrendHistory(maxSamples = 3)
 
