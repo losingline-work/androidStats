@@ -620,7 +620,7 @@ class CpuUsageCalculatorTest {
 
         val usage = CpuUsageCalculator.calculatePercent(previous, current)
 
-        assertEquals(46.15, usage, 0.01)
+        assertEquals(46.67, usage, 0.01)
     }
 }
 ```
