@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -147,7 +148,7 @@ private fun StatusPanel(
 private fun CapsulePreview(settings: AppSettings) {
     val visibleItems = visibleCapsuleItems(settings)
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.wrapContentWidth(Alignment.Start),
         shape = RoundedCornerShape(18.dp),
         color = Color(0xFF14161A),
         border = BorderStroke(1.dp, Color(0xFF2E333A))
@@ -161,8 +162,8 @@ private fun CapsulePreview(settings: AppSettings) {
             )
         } else {
             Row(
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.padding(horizontal = 7.dp, vertical = 9.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 visibleItems.forEach { item ->

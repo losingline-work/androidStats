@@ -42,4 +42,17 @@ class OverlayWindowControllerApiTest {
 
         assertEquals("collapsed-text-row", field.get(null))
     }
+
+    @Test
+    fun viewFactoryExposesCompactCapsuleDimensions() {
+        assertEquals(7, intField("CAPSULE_HORIZONTAL_PADDING_DP"))
+        assertEquals(9, intField("CAPSULE_VERTICAL_PADDING_DP"))
+        assertEquals(8, intField("CAPSULE_ITEM_SPACING_DP"))
+    }
+
+    private fun intField(name: String): Int {
+        val field = OverlayViewFactory::class.java.getDeclaredField(name)
+        field.isAccessible = true
+        return field.getInt(null)
+    }
 }

@@ -28,25 +28,40 @@ class OverlayViewFactory(
 
     fun create(snapshot: MetricSnapshot, settings: AppSettings, expanded: Boolean): View {
         val root = LinearLayout(context)
-        configureRoot(root, settings)
+        configureRoot(root, settings, expanded)
         renderRows(root, snapshot, settings, expanded)
         return root
     }
 
     fun update(view: View, snapshot: MetricSnapshot, settings: AppSettings, expanded: Boolean): Boolean {
         val root = view as? LinearLayout ?: return false
-        configureRoot(root, settings)
+        configureRoot(root, settings, expanded)
         renderRows(root, snapshot, settings, expanded)
         return true
     }
 
-    private fun configureRoot(root: LinearLayout, settings: AppSettings) {
+    private fun configureRoot(root: LinearLayout, settings: AppSettings, expanded: Boolean) {
+        val horizontalPadding = if (expanded) {
+            EXPANDED_HORIZONTAL_PADDING_DP
+        } else {
+            CAPSULE_HORIZONTAL_PADDING_DP
+        }
+        val verticalPadding = if (expanded) {
+            EXPANDED_VERTICAL_PADDING_DP
+        } else {
+            CAPSULE_VERTICAL_PADDING_DP
+        }
         root.orientation = LinearLayout.VERTICAL
         root.gravity = Gravity.CENTER_VERTICAL
-        root.setPadding(dp(10), dp(7), dp(10), dp(7))
+        root.setPadding(
+            dp(horizontalPadding),
+            dp(verticalPadding),
+            dp(horizontalPadding),
+            dp(verticalPadding)
+        )
         root.background = GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
-            cornerRadius = dp(18).toFloat()
+            cornerRadius = dp(CAPSULE_CORNER_RADIUS_DP).toFloat()
             setColor(Color.argb(alphaForOpacityPercent(settings.opacityPercent), 20, 22, 26))
         }
     }
@@ -85,7 +100,7 @@ class OverlayViewFactory(
                 row.removeViewAt(row.childCount - 1)
             }
             items.forEachIndexed { index, item ->
-                val textView = collapsedTextAt(row, index)
+                val textView = collapsedTextAt(row, index, isLast = index == items.lastIndex)
                 configureText(textView)
                 textView.text = displayText(snapshot, item)
             }
@@ -115,24 +130,27 @@ class OverlayViewFactory(
         return replacement
     }
 
-    private fun collapsedTextAt(row: LinearLayout, index: Int): TextView {
+    private fun collapsedTextAt(row: LinearLayout, index: Int, isLast: Boolean): TextView {
         val existing = row.getChildAt(index)
-        if (existing is TextView) return existing
-
-        val replacement = TextView(context)
-        if (existing == null) {
-            row.addView(replacement)
+        val textView = if (existing is TextView) {
+            existing
         } else {
-            row.removeViewAt(index)
-            row.addView(replacement, index)
+            TextView(context).also { replacement ->
+                if (existing == null) {
+                    row.addView(replacement)
+                } else {
+                    row.removeViewAt(index)
+                    row.addView(replacement, index)
+                }
+            }
         }
-        replacement.layoutParams = LinearLayout.LayoutParams(
+        textView.layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT,
             ViewGroup.LayoutParams.WRAP_CONTENT
         ).apply {
-            marginEnd = dp(10)
+            marginEnd = if (isLast) 0 else dp(CAPSULE_ITEM_SPACING_DP)
         }
-        return replacement
+        return textView
     }
 
     private fun chartRowAt(root: LinearLayout, index: Int): LinearLayout {
@@ -275,7 +293,13 @@ class OverlayViewFactory(
     }
 
     companion object {
+        private const val EXPANDED_HORIZONTAL_PADDING_DP = 10
+        private const val EXPANDED_VERTICAL_PADDING_DP = 7
         private const val CHART_ROW_TAG = "chart-row"
+        private const val CAPSULE_CORNER_RADIUS_DP = 18
+        internal const val CAPSULE_HORIZONTAL_PADDING_DP = 7
+        internal const val CAPSULE_VERTICAL_PADDING_DP = 9
+        internal const val CAPSULE_ITEM_SPACING_DP = 8
         internal const val COLLAPSED_TEXT_ROW_TAG = "collapsed-text-row"
 
         internal fun alphaForOpacityPercent(opacityPercent: Int): Int {
