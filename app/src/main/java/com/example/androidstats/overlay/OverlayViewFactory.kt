@@ -2,6 +2,7 @@ package com.example.androidstats.overlay
 
 import android.content.Context
 import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -43,7 +44,11 @@ class OverlayViewFactory(
         root.orientation = LinearLayout.VERTICAL
         root.gravity = Gravity.CENTER_VERTICAL
         root.setPadding(dp(10), dp(7), dp(10), dp(7))
-        root.setBackgroundColor(Color.argb(alphaForOpacityPercent(settings.opacityPercent), 20, 22, 26))
+        root.background = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = dp(18).toFloat()
+            setColor(Color.argb(alphaForOpacityPercent(settings.opacityPercent), 20, 22, 26))
+        }
     }
 
     private fun renderRows(
@@ -54,42 +59,78 @@ class OverlayViewFactory(
     ) {
         recordSnapshot(snapshot)
         val items = visibleItems(settings, expanded)
-        val rowCount = items.size + if (!expanded && items.isNotEmpty()) 1 else 0
+        val rowCount = if (expanded) {
+            items.size
+        } else if (items.isNotEmpty()) {
+            2
+        } else {
+            0
+        }
         while (root.childCount > rowCount) {
             root.removeViewAt(root.childCount - 1)
         }
-        items.forEachIndexed { index, item ->
-            val label = context.getString(MetricText.labelRes(item))
-            val value = formattedValue(snapshot, item)
-            val text = context.getString(R.string.metric_line, label, value)
-            if (expanded) {
+        if (expanded) {
+            items.forEachIndexed { index, item ->
+                val text = displayText(snapshot, item)
                 val samples = chartSamples(item)
                 val row = chartRowAt(root, index)
                 rowLabel(row).text = text
                 rowSparkline(row).setSamples(samples, rangeFor(item, samples))
-            } else {
-                val textView = textRowAt(root, index)
-                configureText(textView)
-                textView.text = text
             }
         }
+
         if (!expanded && items.isNotEmpty()) {
+            val row = collapsedTextRowAt(root, 0)
+            while (row.childCount > items.size) {
+                row.removeViewAt(row.childCount - 1)
+            }
+            items.forEachIndexed { index, item ->
+                val textView = collapsedTextAt(row, index)
+                configureText(textView)
+                textView.text = displayText(snapshot, item)
+            }
             val item = items.first()
             val samples = chartSamples(item)
-            collapsedChartAt(root, items.size).setSamples(samples, rangeFor(item, samples))
+            collapsedChartAt(root, 1).setSamples(samples, rangeFor(item, samples))
         }
     }
 
-    private fun textRowAt(root: LinearLayout, index: Int): TextView {
+    private fun collapsedTextRowAt(root: LinearLayout, index: Int): LinearLayout {
         val existing = root.getChildAt(index)
-        if (existing is TextView) return existing
+        if (existing is LinearLayout && existing.tag == COLLAPSED_TEXT_ROW_TAG) {
+            return existing
+        }
 
-        val replacement = TextView(context)
+        val replacement = LinearLayout(context).apply {
+            tag = COLLAPSED_TEXT_ROW_TAG
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
         if (existing == null) {
             root.addView(replacement)
         } else {
             root.removeViewAt(index)
             root.addView(replacement, index)
+        }
+        return replacement
+    }
+
+    private fun collapsedTextAt(row: LinearLayout, index: Int): TextView {
+        val existing = row.getChildAt(index)
+        if (existing is TextView) return existing
+
+        val replacement = TextView(context)
+        if (existing == null) {
+            row.addView(replacement)
+        } else {
+            row.removeViewAt(index)
+            row.addView(replacement, index)
+        }
+        replacement.layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply {
+            marginEnd = dp(10)
         }
         return replacement
     }
@@ -120,6 +161,7 @@ class OverlayViewFactory(
     private fun configureText(textView: TextView) {
         textView.setTextColor(Color.WHITE)
         textView.textSize = 12f
+        textView.maxLines = 1
     }
 
     private fun rowLabel(row: LinearLayout): TextView {
@@ -172,6 +214,11 @@ class OverlayViewFactory(
                 networkPart(snapshot.readings[MetricType.NETWORK_UP])
             )
         }
+    }
+
+    private fun displayText(snapshot: MetricSnapshot, item: MetricDisplayItem): String {
+        val label = context.getString(MetricText.labelRes(item))
+        return context.getString(R.string.metric_line, label, formattedValue(snapshot, item))
     }
 
     private fun networkPart(reading: MetricReading?): String {
@@ -229,6 +276,7 @@ class OverlayViewFactory(
 
     companion object {
         private const val CHART_ROW_TAG = "chart-row"
+        internal const val COLLAPSED_TEXT_ROW_TAG = "collapsed-text-row"
 
         internal fun alphaForOpacityPercent(opacityPercent: Int): Int {
             return opacityPercent.coerceIn(0, 100) * 255 / 100

@@ -148,7 +148,7 @@ private fun CapsulePreview(settings: AppSettings) {
     val visibleItems = visibleCapsuleItems(settings)
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(18.dp),
         color = Color(0xFF14161A),
         border = BorderStroke(1.dp, Color(0xFF2E333A))
     ) {
@@ -160,9 +160,10 @@ private fun CapsulePreview(settings: AppSettings) {
                 style = MaterialTheme.typography.bodyMedium
             )
         } else {
-            Column(
+            Row(
                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 visibleItems.forEach { item ->
                     Text(

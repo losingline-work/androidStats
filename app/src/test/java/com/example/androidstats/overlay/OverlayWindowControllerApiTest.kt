@@ -34,4 +34,12 @@ class OverlayWindowControllerApiTest {
 
         assertEquals(Boolean::class.javaPrimitiveType, updateReturnType)
     }
+
+    @Test
+    fun viewFactoryExposesCollapsedHorizontalTextRowTag() {
+        val field = OverlayViewFactory::class.java.getDeclaredField("COLLAPSED_TEXT_ROW_TAG")
+        field.isAccessible = true
+
+        assertEquals("collapsed-text-row", field.get(null))
+    }
 }
