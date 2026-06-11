@@ -48,6 +48,7 @@ class OverlayWindowControllerApiTest {
         assertEquals(6, intField("CAPSULE_HORIZONTAL_PADDING_DP"))
         assertEquals(9, intField("CAPSULE_VERTICAL_PADDING_DP"))
         assertEquals(7, intField("CAPSULE_ITEM_SPACING_DP"))
+        assertEquals(2, intField("CAPSULE_ITEMS_PER_TEXT_ROW"))
     }
 
     private fun intField(name: String): Int {

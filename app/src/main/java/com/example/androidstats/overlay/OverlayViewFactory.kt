@@ -95,14 +95,25 @@ class OverlayViewFactory(
         }
 
         if (!expanded && items.isNotEmpty()) {
-            val row = collapsedTextRowAt(root, 0)
-            while (row.childCount > items.size) {
-                row.removeViewAt(row.childCount - 1)
+            val group = collapsedTextGroupAt(root, 0)
+            val rows = items.chunked(CAPSULE_ITEMS_PER_TEXT_ROW)
+            while (group.childCount > rows.size) {
+                group.removeViewAt(group.childCount - 1)
             }
-            items.forEachIndexed { index, item ->
-                val textView = collapsedTextAt(row, index, isLast = index == items.lastIndex)
-                configureText(textView)
-                textView.text = displayText(snapshot, item)
+            rows.forEachIndexed { rowIndex, rowItems ->
+                val row = collapsedTextRowAt(group, rowIndex, isLast = rowIndex == rows.lastIndex)
+                while (row.childCount > rowItems.size) {
+                    row.removeViewAt(row.childCount - 1)
+                }
+                rowItems.forEachIndexed { columnIndex, item ->
+                    val textView = collapsedTextAt(
+                        row,
+                        columnIndex,
+                        isLast = columnIndex == rowItems.lastIndex
+                    )
+                    configureText(textView)
+                    textView.text = displayText(snapshot, item)
+                }
             }
             val item = items.first()
             val samples = chartSamples(item)
@@ -110,15 +121,15 @@ class OverlayViewFactory(
         }
     }
 
-    private fun collapsedTextRowAt(root: LinearLayout, index: Int): LinearLayout {
+    private fun collapsedTextGroupAt(root: LinearLayout, index: Int): LinearLayout {
         val existing = root.getChildAt(index)
-        if (existing is LinearLayout && existing.tag == COLLAPSED_TEXT_ROW_TAG) {
+        if (existing is LinearLayout && existing.tag == COLLAPSED_TEXT_GROUP_TAG) {
             return existing
         }
 
         val replacement = LinearLayout(context).apply {
-            tag = COLLAPSED_TEXT_ROW_TAG
-            orientation = LinearLayout.HORIZONTAL
+            tag = COLLAPSED_TEXT_GROUP_TAG
+            orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
         }
         if (existing == null) {
@@ -128,6 +139,32 @@ class OverlayViewFactory(
             root.addView(replacement, index)
         }
         return replacement
+    }
+
+    private fun collapsedTextRowAt(group: LinearLayout, index: Int, isLast: Boolean): LinearLayout {
+        val existing = group.getChildAt(index)
+        val row = if (existing is LinearLayout && existing.tag == COLLAPSED_TEXT_ROW_TAG) {
+            existing
+        } else {
+            LinearLayout(context).also { replacement ->
+                replacement.tag = COLLAPSED_TEXT_ROW_TAG
+                replacement.orientation = LinearLayout.HORIZONTAL
+                replacement.gravity = Gravity.CENTER_VERTICAL
+                if (existing == null) {
+                    group.addView(replacement)
+                } else {
+                    group.removeViewAt(index)
+                    group.addView(replacement, index)
+                }
+            }
+        }
+        row.layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply {
+            bottomMargin = if (isLast) 0 else dp(CAPSULE_TEXT_ROW_SPACING_DP)
+        }
+        return row
     }
 
     private fun collapsedTextAt(row: LinearLayout, index: Int, isLast: Boolean): TextView {
@@ -300,6 +337,9 @@ class OverlayViewFactory(
         internal const val CAPSULE_HORIZONTAL_PADDING_DP = 6
         internal const val CAPSULE_VERTICAL_PADDING_DP = 9
         internal const val CAPSULE_ITEM_SPACING_DP = 7
+        private const val CAPSULE_TEXT_ROW_SPACING_DP = 2
+        internal const val CAPSULE_ITEMS_PER_TEXT_ROW = 2
+        private const val COLLAPSED_TEXT_GROUP_TAG = "collapsed-text-group"
         internal const val COLLAPSED_TEXT_ROW_TAG = "collapsed-text-row"
 
         internal fun alphaForOpacityPercent(opacityPercent: Int): Int {
