@@ -31,6 +31,14 @@ class MainActivity : ComponentActivity() {
         render()
     }
 
+    override fun onResume() {
+        super.onResume()
+        if (::store.isInitialized) {
+            currentSettings = store.load()
+            render()
+        }
+    }
+
     private fun render() {
         setContent {
             AppRoot(
@@ -62,14 +70,19 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun startOverlayService() {
-        val intent = Intent(this, Class.forName("com.example.androidstats.overlay.StatsOverlayService"))
+        val serviceClass = overlayServiceClassOrNull() ?: return
+        val intent = Intent(this, serviceClass)
         ContextCompat.startForegroundService(this, intent)
     }
 
     private fun stopOverlayService() {
-        val intent = Intent(this, Class.forName("com.example.androidstats.overlay.StatsOverlayService"))
+        val serviceClass = overlayServiceClassOrNull() ?: return
+        val intent = Intent(this, serviceClass)
         stopService(intent)
     }
+
+    private fun overlayServiceClassOrNull(): Class<*>? =
+        runCatching { Class.forName("com.example.androidstats.overlay.StatsOverlayService") }.getOrNull()
 
     private fun openOverlayPermission() {
         startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
