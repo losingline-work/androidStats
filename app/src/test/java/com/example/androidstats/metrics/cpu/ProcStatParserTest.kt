@@ -17,4 +17,16 @@ class ProcStatParserTest {
         assertEquals(5L, stat.iowait)
         assertEquals(10L, stat.softIrq)
     }
+
+    @Test
+    fun defaultsMissingOptionalFieldsToZero() {
+        val sample = "cpu  100 20 30 850"
+
+        val stat = ProcStatParser.parseAggregate(sample)
+
+        assertEquals(0L, stat.iowait)
+        assertEquals(0L, stat.irq)
+        assertEquals(0L, stat.softIrq)
+        assertEquals(0L, stat.steal)
+    }
 }

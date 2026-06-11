@@ -17,7 +17,7 @@ data class CpuStat(
 object ProcStatParser {
     fun parseAggregate(line: String): CpuStat {
         val parts = line.trim().split(Regex("\\s+"))
-        require(parts.size >= 8) { "Invalid /proc/stat cpu line: $line" }
+        require(parts.size >= 5) { "Invalid /proc/stat cpu line: $line" }
         require(parts[0] == "cpu") { "Expected aggregate cpu line: $line" }
         return CpuStat(
             user = parts[1].toLong(),
