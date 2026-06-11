@@ -13,6 +13,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,6 +22,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.androidstats.model.MetricType
 import com.example.androidstats.settings.AppSettings
+import com.example.androidstats.settings.CapsuleMetricMoveDirection
+import com.example.androidstats.settings.SettingsMutations
+import kotlin.math.roundToInt
 
 @Composable
 fun SettingsScreen(
@@ -65,17 +69,69 @@ fun SettingsScreen(
                 Checkbox(
                     checked = checked,
                     onCheckedChange = { enabled ->
-                        val next = if (enabled) {
-                            settings.enabledMetrics + type
-                        } else {
-                            settings.enabledMetrics - type
-                        }
-                        onSettingsChanged(settings.copy(enabledMetrics = next.distinct()))
+                        onSettingsChanged(SettingsMutations.setMetricEnabled(settings, type, enabled))
                     }
                 )
                 Text(type.label)
             }
         }
+
+        SectionTitle("Capsule")
+        val visibleCapsuleMetrics = SettingsMutations.visibleCapsuleMetrics(settings)
+        settings.enabledMetrics.forEach { type ->
+            val checked = type in visibleCapsuleMetrics
+            val index = visibleCapsuleMetrics.indexOf(type)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Checkbox(
+                    checked = checked,
+                    onCheckedChange = { visible ->
+                        onSettingsChanged(SettingsMutations.setCapsuleMetricVisible(settings, type, visible))
+                    }
+                )
+                Text(type.label, modifier = Modifier.weight(1f))
+                OutlinedButton(
+                    onClick = {
+                        onSettingsChanged(
+                            SettingsMutations.moveCapsuleMetric(
+                                settings,
+                                type,
+                                CapsuleMetricMoveDirection.Up
+                            )
+                        )
+                    },
+                    enabled = checked && index > 0
+                ) {
+                    Text("Up")
+                }
+                OutlinedButton(
+                    onClick = {
+                        onSettingsChanged(
+                            SettingsMutations.moveCapsuleMetric(
+                                settings,
+                                type,
+                                CapsuleMetricMoveDirection.Down
+                            )
+                        )
+                    },
+                    enabled = checked && index in 0 until visibleCapsuleMetrics.lastIndex
+                ) {
+                    Text("Down")
+                }
+            }
+        }
+
+        Text("Opacity: ${settings.opacityPercent}%", style = MaterialTheme.typography.bodyLarge)
+        Slider(
+            value = settings.opacityPercent.toFloat(),
+            onValueChange = { value ->
+                onSettingsChanged(SettingsMutations.setOpacityPercent(settings, value.roundToInt()))
+            },
+            valueRange = 0f..100f,
+            steps = 9
+        )
 
         SectionTitle("Refresh")
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

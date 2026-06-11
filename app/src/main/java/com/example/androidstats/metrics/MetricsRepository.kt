@@ -3,6 +3,7 @@ package com.example.androidstats.metrics
 import com.example.androidstats.model.MetricReading
 import com.example.androidstats.model.MetricSnapshot
 import com.example.androidstats.model.MetricType
+import com.example.androidstats.model.UnavailableReason
 import com.example.androidstats.settings.AppSettings
 
 class MetricsRepository(
@@ -21,14 +22,20 @@ class MetricsRepository(
     }
 
     private fun read(type: MetricType): MetricReading {
-        return when (type) {
-            MetricType.CPU -> sources.cpu.readCpuPercent()
-            MetricType.MEMORY -> sources.memory.readUsedMemoryBytes()
-            MetricType.BATTERY_TEMP -> sources.battery.readBatteryTemperatureCelsius()
-            MetricType.NETWORK_DOWN -> sources.network.readDownBytesPerSecond()
-            MetricType.NETWORK_UP -> sources.network.readUpBytesPerSecond()
-            MetricType.STORAGE -> sources.storage.readUsedStorageBytes()
-            MetricType.GPU -> sources.gpu.readGpuUsagePercent()
+        return runCatching {
+            when (type) {
+                MetricType.CPU -> sources.cpu.readCpuPercent()
+                MetricType.MEMORY -> sources.memory.readUsedMemoryBytes()
+                MetricType.BATTERY_TEMP -> sources.battery.readBatteryTemperatureCelsius()
+                MetricType.NETWORK_DOWN -> sources.network.readDownBytesPerSecond()
+                MetricType.NETWORK_UP -> sources.network.readUpBytesPerSecond()
+                MetricType.STORAGE -> sources.storage.readUsedStorageBytes()
+                MetricType.GPU -> sources.gpu.readGpuUsagePercent()
+            }
+        }.getOrElse { error ->
+            MetricReading.Unavailable(
+                UnavailableReason.ReadFailed(error.message ?: error::class.java.simpleName)
+            )
         }
     }
 }

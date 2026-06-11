@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.Handler
+import android.os.HandlerThread
 import android.os.IBinder
 import android.os.Looper
 import androidx.core.app.ServiceCompat
@@ -18,36 +19,47 @@ import com.example.androidstats.metrics.platform.AndroidMemoryMetricSource
 import com.example.androidstats.metrics.platform.AndroidNetworkMetricSource
 import com.example.androidstats.metrics.platform.AndroidStorageMetricSource
 import com.example.androidstats.model.MetricReading
+import com.example.androidstats.model.MetricSnapshot
 import com.example.androidstats.model.UnavailableReason
 import com.example.androidstats.settings.SharedPreferencesSettingsStore
 
 class StatsOverlayService : Service() {
-    private val handler = Handler(Looper.getMainLooper())
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private lateinit var samplingThread: HandlerThread
+    private lateinit var samplingHandler: Handler
     private lateinit var store: SharedPreferencesSettingsStore
     private lateinit var repository: MetricsRepository
     private lateinit var overlay: OverlayWindowController
+    @Volatile
     private var overlayRunning = false
+    private var overlayVisible = false
     private var repositoryAdvancedModeEnabled = false
 
     private val tick = object : Runnable {
         override fun run() {
-            val settings = store.load()
-            syncRepository(settings.advancedModeEnabled)
-            val snapshot = repository.snapshot(settings)
-            if (overlay.update(snapshot, settings) != OverlayWindowResult.Visible) {
-                stopOverlayService()
+            if (!overlayRunning) return
+            val sample = runCatching {
+                val settings = store.load()
+                syncRepository(settings.advancedModeEnabled)
+                OverlaySample(
+                    settings = settings,
+                    snapshot = repository.snapshot(settings)
+                )
+            }.getOrElse {
+                mainHandler.post { stopOverlayService() }
                 return
             }
-            handler.postDelayed(this, settings.refreshMillis)
+            mainHandler.post { renderSample(sample) }
         }
     }
 
     override fun onCreate() {
         super.onCreate()
+        samplingThread = HandlerThread("AndroidStatsSampler").apply { start() }
+        samplingHandler = Handler(samplingThread.looper)
         store = SharedPreferencesSettingsStore(this)
-        val settings = store.load()
-        repository = MetricsRepository(defaultSources(settings.advancedModeEnabled))
-        repositoryAdvancedModeEnabled = settings.advancedModeEnabled
+        repository = MetricsRepository(defaultSources(advancedModeEnabled = false))
+        repositoryAdvancedModeEnabled = false
         overlay = OverlayWindowController(
             context = this,
             onStateChanged = { state ->
@@ -61,13 +73,9 @@ class StatsOverlayService : Service() {
                 stopOverlayService()
             }
         )
-        if (overlay.show(repository.snapshot(settings), settings) != OverlayWindowResult.Visible) {
-            stopOverlayService()
-            return
-        }
         startInForeground()
         overlayRunning = true
-        handler.post(tick)
+        scheduleNextSample(delayMillis = 0L)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -80,11 +88,14 @@ class StatsOverlayService : Service() {
     }
 
     override fun onDestroy() {
-        handler.removeCallbacks(tick)
+        mainHandler.removeCallbacksAndMessages(null)
+        shutdownSamplingThread()
         if (::overlay.isInitialized) {
             overlay.hide()
         }
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         overlayRunning = false
+        overlayVisible = false
         super.onDestroy()
     }
 
@@ -106,11 +117,44 @@ class StatsOverlayService : Service() {
 
     private fun stopOverlayService() {
         overlayRunning = false
-        handler.removeCallbacks(tick)
+        overlayVisible = false
+        mainHandler.removeCallbacksAndMessages(null)
+        shutdownSamplingThread()
         if (::overlay.isInitialized) {
             overlay.hide()
         }
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         stopSelf()
+    }
+
+    private fun renderSample(sample: OverlaySample) {
+        if (!overlayRunning) return
+        val result = if (overlayVisible) {
+            overlay.update(sample.snapshot, sample.settings)
+        } else {
+            overlay.show(sample.snapshot, sample.settings)
+        }
+        if (result != OverlayWindowResult.Visible) {
+            stopOverlayService()
+            return
+        }
+        overlayVisible = true
+        scheduleNextSample(sample.settings.refreshMillis)
+    }
+
+    private fun scheduleNextSample(delayMillis: Long) {
+        if (!overlayRunning) return
+        samplingHandler.removeCallbacks(tick)
+        samplingHandler.postDelayed(tick, delayMillis)
+    }
+
+    private fun shutdownSamplingThread() {
+        if (::samplingHandler.isInitialized) {
+            samplingHandler.removeCallbacksAndMessages(null)
+        }
+        if (::samplingThread.isInitialized) {
+            samplingThread.quitSafely()
+        }
     }
 
     private fun syncRepository(advancedModeEnabled: Boolean) {
@@ -147,3 +191,8 @@ class StatsOverlayService : Service() {
         const val ACTION_STOP = "com.example.androidstats.action.STOP_OVERLAY"
     }
 }
+
+private data class OverlaySample(
+    val settings: com.example.androidstats.settings.AppSettings,
+    val snapshot: MetricSnapshot
+)

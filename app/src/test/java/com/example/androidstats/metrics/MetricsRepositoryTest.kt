@@ -2,7 +2,9 @@ package com.example.androidstats.metrics
 
 import com.example.androidstats.model.MetricReading
 import com.example.androidstats.model.MetricType
+import com.example.androidstats.model.UnavailableReason
 import com.example.androidstats.settings.AppSettings
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
@@ -39,7 +41,32 @@ class MetricsRepositoryTest {
         assertEquals(0, fakeSources.gpuReads)
     }
 
+    @Test
+    fun sourceFailureIsReportedForSingleMetric() {
+        val fakeSources = RecordingSources(cpuThrows = true)
+        val repository = MetricsRepository(
+            sources = fakeSources.sources,
+            clockMillis = { 1234L }
+        )
+
+        val snapshot = repository.snapshot(
+            AppSettings(enabledMetrics = listOf(MetricType.CPU, MetricType.MEMORY))
+        )
+
+        val cpuReading = snapshot.readings[MetricType.CPU]
+        assertTrue(cpuReading is MetricReading.Unavailable)
+        assertTrue(
+            (cpuReading as MetricReading.Unavailable).reason is UnavailableReason.ReadFailed
+        )
+        assertEquals(MetricReading.Available(512.0, "bytes"), snapshot.readings[MetricType.MEMORY])
+    }
+
     private class RecordingSources {
+        constructor(cpuThrows: Boolean = false) {
+            this.cpuThrows = cpuThrows
+        }
+
+        private val cpuThrows: Boolean
         var cpuReads = 0
         var memoryReads = 0
         var batteryReads = 0
@@ -52,6 +79,7 @@ class MetricsRepositoryTest {
             cpu = object : CpuMetricSource {
                 override fun readCpuPercent(): MetricReading {
                     cpuReads++
+                    if (cpuThrows) error("CPU read failed")
                     return MetricReading.Available(25.0, "%")
                 }
             },

@@ -9,6 +9,7 @@ import android.widget.TextView
 import com.example.androidstats.model.MetricFormatter
 import com.example.androidstats.model.MetricSnapshot
 import com.example.androidstats.settings.AppSettings
+import com.example.androidstats.settings.SettingsMutations
 
 class OverlayViewFactory(
     private val context: Context
@@ -20,7 +21,11 @@ class OverlayViewFactory(
             setPadding(20, 12, 20, 12)
             setBackgroundColor(Color.argb(alphaForOpacityPercent(settings.opacityPercent), 20, 22, 26))
         }
-        val types = if (expanded) settings.enabledMetrics else settings.capsuleMetrics
+        val types = if (expanded) {
+            settings.enabledMetrics
+        } else {
+            SettingsMutations.visibleCapsuleMetrics(settings)
+        }
         types.forEach { type ->
             val reading = snapshot.readings[type]
             val text = TextView(context).apply {

@@ -38,6 +38,8 @@ class SettingsScreenTest {
         composeRule.onNodeWithText("Android Stats").assertIsDisplayed()
         composeRule.onNodeWithText("Overlay").assertIsDisplayed()
         composeRule.onNodeWithText("Metrics").assertIsDisplayed()
+        composeRule.onNodeWithText("Capsule").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Opacity: 92%").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Refresh").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Advanced").performScrollTo().assertIsDisplayed()
     }
