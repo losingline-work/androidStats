@@ -35,14 +35,32 @@ class OverlayGestureControllerTest {
     }
 
     @Test
-    fun longPressIsCancelledAfterDragOrRelease() {
+    fun slowerPressIsTapWhenLongPressHasNotTriggered() {
+        val touchState = OverlayTouchStateMachine(touchSlop = 8)
+
+        touchState.onDown(rawX = 0f, rawY = 0f)
+
+        assertEquals(true, touchState.isTap(eventTime = 250L, downTime = 0L))
+    }
+
+    @Test
+    fun longPressAfterUpIsNotTap() {
         val touchState = OverlayTouchStateMachine(touchSlop = 8)
 
         touchState.onDown(rawX = 0f, rawY = 0f)
         assertEquals(true, touchState.onLongPressTimeout())
+        assertEquals(false, touchState.isTap(eventTime = 650L, downTime = 0L))
         touchState.onUp()
 
+        assertEquals(false, touchState.isPointerDown)
+    }
+
+    @Test
+    fun longPressIsCancelledAfterDragOrRelease() {
+        val touchState = OverlayTouchStateMachine(touchSlop = 8)
+
         touchState.onDown(rawX = 0f, rawY = 0f)
+        assertEquals(true, touchState.isPointerDown)
         touchState.onMove(rawX = 9f, rawY = 0f)
         assertEquals(false, touchState.onLongPressTimeout())
 

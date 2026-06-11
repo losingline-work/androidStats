@@ -34,21 +34,22 @@ data class OverlayMove(
 )
 
 class OverlayTouchStateMachine(
-    private val touchSlop: Int,
-    private val tapTimeoutMillis: Long = 180L
+    private val touchSlop: Int
 ) {
-    private var pointerDown = false
     private var downRawX = 0f
     private var downRawY = 0f
     private var lastRawX = 0f
     private var lastRawY = 0f
     private var longPressTriggered = false
 
+    var isPointerDown = false
+        private set
+
     var isDragging = false
         private set
 
     fun onDown(rawX: Float, rawY: Float) {
-        pointerDown = true
+        isPointerDown = true
         isDragging = false
         longPressTriggered = false
         downRawX = rawX
@@ -58,7 +59,7 @@ class OverlayTouchStateMachine(
     }
 
     fun onMove(rawX: Float, rawY: Float): OverlayMove {
-        if (!pointerDown) {
+        if (!isPointerDown) {
             return OverlayMove(deltaX = 0, deltaY = 0, isDragging = false)
         }
         if (!isDragging && hasMovedPastSlop(rawX, rawY)) {
@@ -76,7 +77,7 @@ class OverlayTouchStateMachine(
     }
 
     fun onLongPressTimeout(): Boolean {
-        if (!pointerDown || isDragging || longPressTriggered) {
+        if (!isPointerDown || isDragging || longPressTriggered) {
             return false
         }
         longPressTriggered = true
@@ -84,10 +85,9 @@ class OverlayTouchStateMachine(
     }
 
     fun isTap(eventTime: Long, downTime: Long): Boolean {
-        return pointerDown &&
+        return isPointerDown &&
             !isDragging &&
-            !longPressTriggered &&
-            eventTime - downTime < tapTimeoutMillis
+            !longPressTriggered
     }
 
     fun onUp() {
@@ -105,7 +105,7 @@ class OverlayTouchStateMachine(
     }
 
     private fun clearPointerState() {
-        pointerDown = false
+        isPointerDown = false
         isDragging = false
         longPressTriggered = false
     }
