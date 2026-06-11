@@ -297,9 +297,9 @@ class OverlayViewFactory(
         private const val EXPANDED_VERTICAL_PADDING_DP = 7
         private const val CHART_ROW_TAG = "chart-row"
         private const val CAPSULE_CORNER_RADIUS_DP = 18
-        internal const val CAPSULE_HORIZONTAL_PADDING_DP = 7
+        internal const val CAPSULE_HORIZONTAL_PADDING_DP = 6
         internal const val CAPSULE_VERTICAL_PADDING_DP = 9
-        internal const val CAPSULE_ITEM_SPACING_DP = 8
+        internal const val CAPSULE_ITEM_SPACING_DP = 7
         internal const val COLLAPSED_TEXT_ROW_TAG = "collapsed-text-row"
 
         internal fun alphaForOpacityPercent(opacityPercent: Int): Int {

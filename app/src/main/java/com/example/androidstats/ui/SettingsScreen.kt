@@ -162,8 +162,8 @@ private fun CapsulePreview(settings: AppSettings) {
             )
         } else {
             Row(
-                modifier = Modifier.padding(horizontal = 7.dp, vertical = 9.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.padding(horizontal = 6.dp, vertical = 9.dp),
+                horizontalArrangement = Arrangement.spacedBy(7.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 visibleItems.forEach { item ->
