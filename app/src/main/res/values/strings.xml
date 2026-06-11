@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Android Stats</string>
+    <string name="overlay_service_name">Stats overlay</string>
+</resources>
