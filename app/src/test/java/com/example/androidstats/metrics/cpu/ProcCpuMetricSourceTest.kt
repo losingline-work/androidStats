@@ -8,6 +8,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.nio.file.AccessDeniedException
 
 class ProcCpuMetricSourceTest {
     @get:Rule
@@ -45,6 +46,17 @@ class ProcCpuMetricSourceTest {
 
         assertReadFailed(ProcCpuMetricSource(missingFile).readCpuPercent())
         assertReadFailed(ProcCpuMetricSource(invalidContent).readCpuPercent())
+    }
+
+    @Test
+    fun permissionErrorsReturnPermissionMissing() {
+        listOf(
+            SecurityException("denied"),
+            AccessDeniedException("/proc/stat"),
+            IllegalStateException("open failed: EACCES (Permission denied)")
+        ).forEach { exception ->
+            assertEquals(UnavailableReason.PermissionMissing, procStatUnavailableReason(exception))
+        }
     }
 
     private fun writeProcStat(content: String): File {

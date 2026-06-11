@@ -34,6 +34,6 @@
     <string name="unavailable_format">不可用：%1$s</string>
     <string name="unavailable_permission_missing">缺少权限</string>
     <string name="unavailable_not_supported">不支持</string>
-    <string name="unavailable_source_missing">来源缺失</string>
+    <string name="unavailable_source_missing">当前设备未开放数据</string>
     <string name="unavailable_read_failed">读取失败：%1$s</string>
 </resources>

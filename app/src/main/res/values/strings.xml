@@ -34,6 +34,6 @@
     <string name="unavailable_format">Unavailable: %1$s</string>
     <string name="unavailable_permission_missing">permission missing</string>
     <string name="unavailable_not_supported">not supported</string>
-    <string name="unavailable_source_missing">source missing</string>
+    <string name="unavailable_source_missing">device data unavailable</string>
     <string name="unavailable_read_failed">read failed: %1$s</string>
 </resources>

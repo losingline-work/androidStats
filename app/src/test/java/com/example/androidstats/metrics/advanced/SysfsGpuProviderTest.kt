@@ -23,6 +23,58 @@ class SysfsGpuProviderTest {
     }
 
     @Test
+    fun readsGpuBusyTimeWindowWhenPercentageNodeIsMissing() {
+        val root = Files.createTempDirectory("gpu")
+        Files.write(root.resolve("gpubusy"), "25 100\n".toByteArray())
+        val provider = SysfsGpuProvider(listOf(root))
+
+        assertEquals(
+            MetricReading.Available(25.0, "%", MetricSourceKind.DeviceNode),
+            provider.readGpuUsagePercent()
+        )
+    }
+
+    @Test
+    fun readsGpuBusyTimeWindowsIndependently() {
+        val root = Files.createTempDirectory("gpu")
+        Files.write(root.resolve("gpubusy"), "100 200\n".toByteArray())
+        val provider = SysfsGpuProvider(listOf(root))
+
+        assertEquals(
+            MetricReading.Available(50.0, "%", MetricSourceKind.DeviceNode),
+            provider.readGpuUsagePercent()
+        )
+
+        Files.write(root.resolve("gpubusy"), "25 100\n".toByteArray())
+
+        assertEquals(
+            MetricReading.Available(25.0, "%", MetricSourceKind.DeviceNode),
+            provider.readGpuUsagePercent()
+        )
+    }
+
+    @Test
+    fun readsZeroGpuBusyTimeAsIdle() {
+        val root = Files.createTempDirectory("gpu")
+        Files.write(root.resolve("gpubusy"), "0 0\n".toByteArray())
+        val provider = SysfsGpuProvider(listOf(root))
+
+        assertEquals(
+            MetricReading.Available(0.0, "%", MetricSourceKind.DeviceNode),
+            provider.readGpuUsagePercent()
+        )
+    }
+
+    @Test
+    fun discoversGpuCandidateDirectoriesFromSysfsClassRoot() {
+        val root = Files.createTempDirectory("devfreq")
+        val gpuDir = root.resolve("13000000.mali")
+        Files.createDirectories(gpuDir)
+
+        assertEquals(listOf(gpuDir), discoverGpuCandidateDirs(root))
+    }
+
+    @Test
     fun returnsUnavailableWhenNodesAreMissing() {
         val provider = SysfsGpuProvider(emptyList())
 

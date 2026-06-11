@@ -13,7 +13,9 @@ import com.example.androidstats.metrics.GpuMetricSource
 import com.example.androidstats.metrics.MetricSources
 import com.example.androidstats.metrics.MetricsRepository
 import com.example.androidstats.metrics.advanced.SysfsGpuProvider
+import com.example.androidstats.metrics.cpu.FallbackCpuMetricSource
 import com.example.androidstats.metrics.cpu.ProcCpuMetricSource
+import com.example.androidstats.metrics.cpu.SysfsCpuFrequencyMetricSource
 import com.example.androidstats.metrics.platform.AndroidBatteryMetricSource
 import com.example.androidstats.metrics.platform.AndroidMemoryMetricSource
 import com.example.androidstats.metrics.platform.AndroidNetworkMetricSource
@@ -175,10 +177,10 @@ class StatsOverlayService : Service() {
             unavailableGpu
         }
         return MetricSources(
-            cpu = object : com.example.androidstats.metrics.CpuMetricSource {
-                private val source = ProcCpuMetricSource()
-                override fun readCpuPercent() = source.readCpuPercent()
-            },
+            cpu = FallbackCpuMetricSource(
+                primary = ProcCpuMetricSource(),
+                fallback = SysfsCpuFrequencyMetricSource()
+            ),
             memory = AndroidMemoryMetricSource(this),
             battery = AndroidBatteryMetricSource(this),
             network = AndroidNetworkMetricSource(),
