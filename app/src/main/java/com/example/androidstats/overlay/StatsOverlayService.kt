@@ -27,10 +27,12 @@ class StatsOverlayService : Service() {
     private lateinit var repository: MetricsRepository
     private lateinit var overlay: OverlayWindowController
     private var overlayRunning = false
+    private var repositoryAdvancedModeEnabled = false
 
     private val tick = object : Runnable {
         override fun run() {
             val settings = store.load()
+            syncRepository(settings.advancedModeEnabled)
             val snapshot = repository.snapshot(settings)
             if (overlay.update(snapshot, settings) != OverlayWindowResult.Visible) {
                 stopOverlayService()
@@ -43,7 +45,9 @@ class StatsOverlayService : Service() {
     override fun onCreate() {
         super.onCreate()
         store = SharedPreferencesSettingsStore(this)
-        repository = MetricsRepository(defaultSources())
+        val settings = store.load()
+        repository = MetricsRepository(defaultSources(settings.advancedModeEnabled))
+        repositoryAdvancedModeEnabled = settings.advancedModeEnabled
         overlay = OverlayWindowController(
             context = this,
             onStateChanged = { state ->
@@ -57,7 +61,6 @@ class StatsOverlayService : Service() {
                 stopOverlayService()
             }
         )
-        val settings = store.load()
         if (overlay.show(repository.snapshot(settings), settings) != OverlayWindowResult.Visible) {
             stopOverlayService()
             return
@@ -110,13 +113,19 @@ class StatsOverlayService : Service() {
         stopSelf()
     }
 
-    private fun defaultSources(): MetricSources {
+    private fun syncRepository(advancedModeEnabled: Boolean) {
+        if (repositoryAdvancedModeEnabled == advancedModeEnabled) return
+        repository = MetricsRepository(defaultSources(advancedModeEnabled))
+        repositoryAdvancedModeEnabled = advancedModeEnabled
+    }
+
+    private fun defaultSources(advancedModeEnabled: Boolean): MetricSources {
         val unavailableGpu = object : GpuMetricSource {
             override fun readGpuUsagePercent(): MetricReading {
                 return MetricReading.Unavailable(UnavailableReason.NotSupported)
             }
         }
-        val gpuSource = if (store.load().advancedModeEnabled) {
+        val gpuSource = if (advancedModeEnabled) {
             SysfsGpuProvider()
         } else {
             unavailableGpu

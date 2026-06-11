@@ -12,17 +12,43 @@ class SysfsGpuProvider(
     private val candidateDirs: List<Path> = DEFAULT_CANDIDATE_DIRS
 ) : GpuMetricSource {
     override fun readGpuUsagePercent(): MetricReading {
-        val busyNode = candidateDirs
-            .map { it.resolve(GPU_BUSY_PERCENTAGE) }
-            .firstOrNull(Files::exists)
-            ?: return MetricReading.Unavailable(UnavailableReason.SourceMissing)
+        var foundNode = false
+        var lastFailure: UnavailableReason.ReadFailed? = null
 
+        candidateDirs
+            .map { it.resolve(GPU_BUSY_PERCENTAGE) }
+            .filter(Files::exists)
+            .forEach { busyNode ->
+                foundNode = true
+                when (val reading = readGpuBusyNode(busyNode)) {
+                    is MetricReading.Available -> return reading
+                    is MetricReading.Unavailable -> {
+                        val reason = reading.reason
+                        if (reason is UnavailableReason.ReadFailed) {
+                            lastFailure = reason
+                        }
+                    }
+                }
+            }
+
+        return if (foundNode) {
+            MetricReading.Unavailable(lastFailure ?: UnavailableReason.ReadFailed("gpu read failed"))
+        } else {
+            MetricReading.Unavailable(UnavailableReason.SourceMissing)
+        }
+    }
+
+    private fun readGpuBusyNode(busyNode: Path): MetricReading {
         return runCatching {
-            val value = String(Files.readAllBytes(busyNode))
+            val rawValue = String(Files.readAllBytes(busyNode))
                 .trim()
                 .removeSuffix("%")
                 .trim()
-                .toDouble()
+            val value = rawValue.toDoubleOrNull()
+                ?: error("invalid gpu busy percentage: $rawValue")
+            check(value.isFinite() && value in 0.0..100.0) {
+                "gpu busy percentage out of range: $rawValue"
+            }
             MetricReading.Available(value, "%", MetricSourceKind.DeviceNode)
         }.getOrElse { error ->
             MetricReading.Unavailable(
