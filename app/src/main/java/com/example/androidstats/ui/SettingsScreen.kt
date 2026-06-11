@@ -151,7 +151,7 @@ private fun CapsulePreview(settings: AppSettings) {
     val visibleItems = visibleCapsuleItems(settings)
     Surface(
         modifier = Modifier.wrapContentWidth(Alignment.Start),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(10.dp),
         color = Color(0xE60D0F12),
         border = BorderStroke(1.dp, Color(0x30FFFFFF))
     ) {

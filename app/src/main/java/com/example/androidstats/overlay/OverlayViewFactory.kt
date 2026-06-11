@@ -300,7 +300,7 @@ class OverlayViewFactory(
         private const val EXPANDED_HORIZONTAL_PADDING_DP = 10
         private const val EXPANDED_VERTICAL_PADDING_DP = 7
         private const val CHART_ROW_TAG = "chart-row"
-        private const val CAPSULE_CORNER_RADIUS_DP = 20
+        private const val CAPSULE_CORNER_RADIUS_DP = 10
         internal const val CAPSULE_HORIZONTAL_PADDING_DP = 6
         internal const val CAPSULE_VERTICAL_PADDING_DP = 9
         internal const val CAPSULE_ITEM_SPACING_DP = 7

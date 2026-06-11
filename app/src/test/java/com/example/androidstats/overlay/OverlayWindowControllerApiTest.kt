@@ -50,7 +50,7 @@ class OverlayWindowControllerApiTest {
         assertEquals(7, intField("CAPSULE_ITEM_SPACING_DP"))
         assertEquals(1, intField("CAPSULE_TEXT_ROW_COUNT"))
         assertEquals(48, intField("CAPSULE_CHART_HEIGHT_DP"))
-        assertEquals(20, intField("CAPSULE_CORNER_RADIUS_DP"))
+        assertEquals(10, intField("CAPSULE_CORNER_RADIUS_DP"))
         assertEquals(1, intField("CAPSULE_STROKE_WIDTH_DP"))
         assertEquals(48, intField("CAPSULE_STROKE_ALPHA"))
     }
