@@ -17,7 +17,16 @@ object MetricFormatter {
             "bytes" -> formatBytes(reading.value)
             "celsius" -> String.format(Locale.US, "%.1f C", reading.value)
             "bytes_per_second" -> "${formatBytes(reading.value)}/s"
+            "hertz" -> formatHertz(reading.value)
             else -> "${reading.value} ${reading.unit}"
+        }
+    }
+
+    private fun formatHertz(hertz: Double): String {
+        return if (kotlin.math.abs(hertz - hertz.roundToLong()) < 0.05) {
+            "${hertz.roundToLong()} Hz"
+        } else {
+            String.format(Locale.US, "%.1f Hz", hertz)
         }
     }
 

@@ -15,7 +15,12 @@ class MetricsRepositoryTest {
     @Test
     fun onlyReadsEnabledMetrics() {
         val fakeSources = RecordingSources()
-        val enabledMetrics = listOf(MetricType.MEMORY, MetricType.CPU, MetricType.NETWORK_UP)
+        val enabledMetrics = listOf(
+            MetricType.MEMORY,
+            MetricType.CPU,
+            MetricType.NETWORK_UP,
+            MetricType.SCREEN_REFRESH_RATE
+        )
         val repository = MetricsRepository(
             sources = fakeSources.sources,
             clockMillis = { 1234L }
@@ -33,6 +38,10 @@ class MetricsRepositoryTest {
             MetricReading.Available(2.0, "bytes_per_second"),
             snapshot.readings[MetricType.NETWORK_UP]
         )
+        assertEquals(
+            MetricReading.Available(120.0, "hertz"),
+            snapshot.readings[MetricType.SCREEN_REFRESH_RATE]
+        )
         assertFalse(snapshot.readings.containsKey(MetricType.GPU))
         assertEquals(1, fakeSources.memoryReads)
         assertEquals(1, fakeSources.cpuReads)
@@ -41,6 +50,7 @@ class MetricsRepositoryTest {
         assertEquals(0, fakeSources.networkDownReads)
         assertEquals(0, fakeSources.storageReads)
         assertEquals(0, fakeSources.gpuReads)
+        assertEquals(1, fakeSources.screenRefreshRateReads)
     }
 
     @Test
@@ -95,6 +105,7 @@ class MetricsRepositoryTest {
         var networkUpReads = 0
         var storageReads = 0
         var gpuReads = 0
+        var screenRefreshRateReads = 0
 
         val sources = MetricSources(
             cpu = object : CpuMetricSource {
@@ -138,6 +149,12 @@ class MetricsRepositoryTest {
                 override fun readGpuUsagePercent(): MetricReading {
                     gpuReads++
                     error("GPU should not be read")
+                }
+            },
+            screenRefreshRate = object : ScreenRefreshRateMetricSource {
+                override fun readRefreshRateHertz(): MetricReading {
+                    screenRefreshRateReads++
+                    return MetricReading.Available(120.0, "hertz")
                 }
             }
         )

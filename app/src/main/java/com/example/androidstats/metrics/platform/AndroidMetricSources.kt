@@ -4,13 +4,16 @@ import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.hardware.display.DisplayManager
 import android.net.TrafficStats
 import android.os.BatteryManager
 import android.os.Environment
 import android.os.StatFs
+import android.view.Display
 import com.example.androidstats.metrics.BatteryMetricSource
 import com.example.androidstats.metrics.MemoryMetricSource
 import com.example.androidstats.metrics.NetworkMetricSource
+import com.example.androidstats.metrics.ScreenRefreshRateMetricSource
 import com.example.androidstats.metrics.StorageMetricSource
 import com.example.androidstats.metrics.network.NetworkRate
 import com.example.androidstats.metrics.network.NetworkRateCalculator
@@ -108,5 +111,27 @@ class AndroidStorageMetricSource : StorageMetricSource {
         val total = stat.blockCountLong * stat.blockSizeLong
         val available = stat.availableBlocksLong * stat.blockSizeLong
         return MetricReading.Available((total - available).toDouble(), "bytes")
+    }
+}
+
+class AndroidScreenRefreshRateMetricSource(
+    private val refreshRateProvider: () -> Float
+) : ScreenRefreshRateMetricSource {
+    constructor(context: Context) : this(
+        refreshRateProvider = {
+            context.getSystemService(DisplayManager::class.java)
+                ?.getDisplay(Display.DEFAULT_DISPLAY)
+                ?.refreshRate
+                ?: 0f
+        }
+    )
+
+    override fun readRefreshRateHertz(): MetricReading {
+        val refreshRate = refreshRateProvider()
+        return if (refreshRate.isFinite() && refreshRate > 0f) {
+            MetricReading.Available(refreshRate.toDouble(), "hertz")
+        } else {
+            MetricReading.Unavailable(UnavailableReason.SourceMissing)
+        }
     }
 }

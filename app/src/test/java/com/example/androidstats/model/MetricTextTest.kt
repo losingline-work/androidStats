@@ -14,6 +14,7 @@ class MetricTextTest {
         assertEquals(R.string.metric_network_up, MetricText.labelRes(MetricType.NETWORK_UP))
         assertEquals(R.string.metric_storage, MetricText.labelRes(MetricType.STORAGE))
         assertEquals(R.string.metric_gpu, MetricText.labelRes(MetricType.GPU))
+        assertEquals(R.string.metric_screen_refresh_rate, MetricText.labelRes(MetricType.SCREEN_REFRESH_RATE))
     }
 
     @Test

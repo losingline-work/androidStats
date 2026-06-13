@@ -267,6 +267,7 @@ class OverlayViewFactory(
                 is MetricDisplayItem.Single -> when (item.type) {
                     MetricType.CPU, MetricType.GPU -> SparklineScaleTracker.fixed(0.0, 100.0)
                     MetricType.BATTERY_TEMP -> SparklineScaleTracker.fixed(0.0, 60.0)
+                    MetricType.SCREEN_REFRESH_RATE -> SparklineScaleTracker.fixed(0.0, 240.0)
                     MetricType.NETWORK_DOWN,
                     MetricType.NETWORK_UP,
                     MetricType.MEMORY,

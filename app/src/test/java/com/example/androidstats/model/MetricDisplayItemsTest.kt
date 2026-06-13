@@ -36,4 +36,19 @@ class MetricDisplayItemsTest {
             items
         )
     }
+
+    @Test
+    fun includesScreenRefreshRateAsSingleMetric() {
+        val items = MetricDisplayItems.fromMetricTypes(
+            listOf(MetricType.CPU, MetricType.SCREEN_REFRESH_RATE)
+        )
+
+        assertEquals(
+            listOf(
+                MetricDisplayItem.Single(MetricType.CPU),
+                MetricDisplayItem.Single(MetricType.SCREEN_REFRESH_RATE)
+            ),
+            items
+        )
+    }
 }

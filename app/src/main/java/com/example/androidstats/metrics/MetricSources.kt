@@ -27,11 +27,16 @@ interface GpuMetricSource {
     fun readGpuUsagePercent(): MetricReading
 }
 
+interface ScreenRefreshRateMetricSource {
+    fun readRefreshRateHertz(): MetricReading
+}
+
 data class MetricSources(
     val cpu: CpuMetricSource,
     val memory: MemoryMetricSource,
     val battery: BatteryMetricSource,
     val network: NetworkMetricSource,
     val storage: StorageMetricSource,
-    val gpu: GpuMetricSource
+    val gpu: GpuMetricSource,
+    val screenRefreshRate: ScreenRefreshRateMetricSource
 )

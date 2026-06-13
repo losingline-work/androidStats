@@ -7,7 +7,8 @@ enum class MetricType(val label: String) {
     NETWORK_DOWN("Down"),
     NETWORK_UP("Up"),
     STORAGE("Storage"),
-    GPU("GPU")
+    GPU("GPU"),
+    SCREEN_REFRESH_RATE("Refresh rate")
 }
 
 enum class MetricSourceKind {

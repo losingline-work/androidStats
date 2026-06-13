@@ -15,6 +15,7 @@ object MetricText {
             MetricType.NETWORK_UP -> R.string.metric_network_up
             MetricType.STORAGE -> R.string.metric_storage
             MetricType.GPU -> R.string.metric_gpu
+            MetricType.SCREEN_REFRESH_RATE -> R.string.metric_screen_refresh_rate
         }
     }
 

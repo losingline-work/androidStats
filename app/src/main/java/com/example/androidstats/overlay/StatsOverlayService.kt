@@ -19,6 +19,7 @@ import com.example.androidstats.metrics.cpu.SysfsCpuFrequencyMetricSource
 import com.example.androidstats.metrics.platform.AndroidBatteryMetricSource
 import com.example.androidstats.metrics.platform.AndroidMemoryMetricSource
 import com.example.androidstats.metrics.platform.AndroidNetworkMetricSource
+import com.example.androidstats.metrics.platform.AndroidScreenRefreshRateMetricSource
 import com.example.androidstats.metrics.platform.AndroidStorageMetricSource
 import com.example.androidstats.model.MetricReading
 import com.example.androidstats.model.MetricSnapshot
@@ -185,7 +186,8 @@ class StatsOverlayService : Service() {
             battery = AndroidBatteryMetricSource(this),
             network = AndroidNetworkMetricSource(),
             storage = AndroidStorageMetricSource(),
-            gpu = gpuSource
+            gpu = gpuSource,
+            screenRefreshRate = AndroidScreenRefreshRateMetricSource(this)
         )
     }
 

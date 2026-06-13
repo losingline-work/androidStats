@@ -8,7 +8,8 @@ data class AppSettings(
         MetricType.MEMORY,
         MetricType.BATTERY_TEMP,
         MetricType.NETWORK_DOWN,
-        MetricType.NETWORK_UP
+        MetricType.NETWORK_UP,
+        MetricType.SCREEN_REFRESH_RATE
     ),
     val capsuleMetrics: List<MetricType> = listOf(
         MetricType.CPU,

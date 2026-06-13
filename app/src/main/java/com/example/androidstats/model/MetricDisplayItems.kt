@@ -12,7 +12,8 @@ object MetricDisplayItems {
         MetricDisplayItem.Single(MetricType.BATTERY_TEMP),
         MetricDisplayItem.Network,
         MetricDisplayItem.Single(MetricType.STORAGE),
-        MetricDisplayItem.Single(MetricType.GPU)
+        MetricDisplayItem.Single(MetricType.GPU),
+        MetricDisplayItem.Single(MetricType.SCREEN_REFRESH_RATE)
     )
 
     fun fromMetricTypes(types: List<MetricType>): List<MetricDisplayItem> {

@@ -31,6 +31,7 @@ class MetricsRepository(
                 MetricType.NETWORK_UP -> sources.network.readUpBytesPerSecond()
                 MetricType.STORAGE -> sources.storage.readUsedStorageBytes()
                 MetricType.GPU -> sources.gpu.readGpuUsagePercent()
+                MetricType.SCREEN_REFRESH_RATE -> sources.screenRefreshRate.readRefreshRateHertz()
             }
         } catch (exception: Exception) {
             MetricReading.Unavailable(
