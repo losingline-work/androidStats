@@ -53,6 +53,10 @@ class OverlayWindowControllerApiTest {
         assertEquals(10, intField("CAPSULE_CORNER_RADIUS_DP"))
         assertEquals(1, intField("CAPSULE_STROKE_WIDTH_DP"))
         assertEquals(48, intField("CAPSULE_STROKE_ALPHA"))
+        assertEquals(5, intField("CAPSULE_TEXT_CHIP_HORIZONTAL_PADDING_DP"))
+        assertEquals(2, intField("CAPSULE_TEXT_CHIP_VERTICAL_PADDING_DP"))
+        assertEquals(6, intField("CAPSULE_TEXT_ROW_BOTTOM_MARGIN_DP"))
+        assertEquals(8, intField("CAPSULE_ELEVATION_DP"))
     }
 
     private fun intField(name: String): Int {

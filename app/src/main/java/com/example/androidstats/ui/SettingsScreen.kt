@@ -1,6 +1,7 @@
 package com.example.androidstats.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -176,6 +177,9 @@ private fun CapsulePreview(settings: AppSettings) {
                             stringResource(R.string.metric_empty)
                         ),
                         color = Color.White,
+                        modifier = Modifier
+                            .background(Color(0x1CFFFFFF), RoundedCornerShape(6.dp))
+                            .padding(horizontal = 5.dp, vertical = 2.dp),
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.Medium
                     )

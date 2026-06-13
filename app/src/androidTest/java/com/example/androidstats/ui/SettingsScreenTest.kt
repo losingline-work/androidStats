@@ -38,7 +38,7 @@ class SettingsScreenTest {
             )
         }
 
-        composeRule.onNodeWithText("Android Stats").assertIsDisplayed()
+        composeRule.onNodeWithText("Stats").assertIsDisplayed()
         composeRule.onNodeWithText("Status").assertIsDisplayed()
         composeRule.onNodeWithText("Capsule preview").assertIsDisplayed()
         composeRule.onNodeWithText("CPU: --").assertIsDisplayed()

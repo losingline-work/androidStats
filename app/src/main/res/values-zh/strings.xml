@@ -1,7 +1,7 @@
 <resources>
-    <string name="app_name">安卓状态监控</string>
+    <string name="app_name">状态监控</string>
     <string name="overlay_service_name">状态悬浮窗</string>
-    <string name="overlay_notification_title">安卓状态监控正在运行</string>
+    <string name="overlay_notification_title">状态监控正在运行</string>
     <string name="overlay_notification_text">系统状态悬浮窗正在显示。</string>
     <string name="overlay_notification_stop">停止</string>
     <string name="section_overlay">悬浮窗</string>

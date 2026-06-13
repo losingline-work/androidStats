@@ -9,6 +9,17 @@ import javax.xml.parsers.DocumentBuilderFactory
 
 class SettingsScreenStringsTest {
     @Test
+    fun productTitleOmitsAndroidPlatformName() {
+        val english = strings("src/main/res/values/strings.xml")
+        val chinese = strings("src/main/res/values-zh/strings.xml")
+
+        assertEquals("Stats", english["app_name"])
+        assertEquals("Stats is running", english["overlay_notification_title"])
+        assertEquals("状态监控", chinese["app_name"])
+        assertEquals("状态监控正在运行", chinese["overlay_notification_title"])
+    }
+
+    @Test
     fun labelsUseConcreteGpuDeviceNodeLanguage() {
         val english = strings("src/main/res/values/strings.xml")
         val chinese = strings("src/main/res/values-zh/strings.xml")

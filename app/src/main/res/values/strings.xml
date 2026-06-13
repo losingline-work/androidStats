@@ -1,7 +1,7 @@
 <resources>
-    <string name="app_name">Android Stats</string>
+    <string name="app_name">Stats</string>
     <string name="overlay_service_name">Stats overlay</string>
-    <string name="overlay_notification_title">Android Stats is running</string>
+    <string name="overlay_notification_title">Stats is running</string>
     <string name="overlay_notification_text">System stats overlay is visible.</string>
     <string name="overlay_notification_stop">Stop</string>
     <string name="section_overlay">Overlay</string>

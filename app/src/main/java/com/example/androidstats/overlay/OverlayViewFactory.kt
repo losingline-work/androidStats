@@ -53,16 +53,22 @@ class OverlayViewFactory(
         }
         root.orientation = LinearLayout.VERTICAL
         root.gravity = Gravity.CENTER_VERTICAL
+        root.elevation = dp(CAPSULE_ELEVATION_DP).toFloat()
         root.setPadding(
             dp(horizontalPadding),
             dp(verticalPadding),
             dp(horizontalPadding),
             dp(verticalPadding)
         )
-        root.background = GradientDrawable().apply {
+        root.background = GradientDrawable(
+            GradientDrawable.Orientation.TL_BR,
+            intArrayOf(
+                Color.argb(alphaForOpacityPercent(settings.opacityPercent), 18, 22, 30),
+                Color.argb(alphaForOpacityPercent(settings.opacityPercent), 7, 9, 13)
+            )
+        ).apply {
             shape = GradientDrawable.RECTANGLE
             cornerRadius = dp(CAPSULE_CORNER_RADIUS_DP).toFloat()
-            setColor(Color.argb(alphaForOpacityPercent(settings.opacityPercent), 13, 15, 18))
             setStroke(
                 dp(CAPSULE_STROKE_WIDTH_DP),
                 Color.argb(CAPSULE_STROKE_ALPHA, 255, 255, 255)
@@ -105,7 +111,7 @@ class OverlayViewFactory(
             }
             items.forEachIndexed { index, item ->
                 val textView = collapsedTextAt(row, index, isLast = index == items.lastIndex)
-                configureText(textView)
+                configureCollapsedText(textView)
                 textView.text = displayText(snapshot, item)
             }
             val item = items.first()
@@ -117,6 +123,7 @@ class OverlayViewFactory(
     private fun collapsedTextRowAt(root: LinearLayout, index: Int): LinearLayout {
         val existing = root.getChildAt(index)
         if (existing is LinearLayout && existing.tag == COLLAPSED_TEXT_ROW_TAG) {
+            applyCollapsedTextRowLayout(existing)
             return existing
         }
 
@@ -131,7 +138,17 @@ class OverlayViewFactory(
             root.removeViewAt(index)
             root.addView(replacement, index)
         }
+        applyCollapsedTextRowLayout(replacement)
         return replacement
+    }
+
+    private fun applyCollapsedTextRowLayout(row: LinearLayout) {
+        row.layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply {
+            bottomMargin = dp(CAPSULE_TEXT_ROW_BOTTOM_MARGIN_DP)
+        }
     }
 
     private fun collapsedTextAt(row: LinearLayout, index: Int, isLast: Boolean): TextView {
@@ -184,6 +201,23 @@ class OverlayViewFactory(
         textView.setTextColor(Color.WHITE)
         textView.textSize = 12f
         textView.maxLines = 1
+    }
+
+    private fun configureCollapsedText(textView: TextView) {
+        configureText(textView)
+        textView.textSize = 11.5f
+        textView.setTextColor(Color.rgb(238, 246, 250))
+        textView.setPadding(
+            dp(CAPSULE_TEXT_CHIP_HORIZONTAL_PADDING_DP),
+            dp(CAPSULE_TEXT_CHIP_VERTICAL_PADDING_DP),
+            dp(CAPSULE_TEXT_CHIP_HORIZONTAL_PADDING_DP),
+            dp(CAPSULE_TEXT_CHIP_VERTICAL_PADDING_DP)
+        )
+        textView.background = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = dp(CAPSULE_TEXT_CHIP_RADIUS_DP).toFloat()
+            setColor(Color.argb(CAPSULE_TEXT_CHIP_ALPHA, 255, 255, 255))
+        }
     }
 
     private fun rowLabel(row: LinearLayout): TextView {
@@ -309,6 +343,12 @@ class OverlayViewFactory(
         internal const val CAPSULE_CHART_HEIGHT_DP = 48
         internal const val CAPSULE_STROKE_WIDTH_DP = 1
         internal const val CAPSULE_STROKE_ALPHA = 48
+        internal const val CAPSULE_TEXT_CHIP_HORIZONTAL_PADDING_DP = 5
+        internal const val CAPSULE_TEXT_CHIP_VERTICAL_PADDING_DP = 2
+        private const val CAPSULE_TEXT_CHIP_RADIUS_DP = 6
+        private const val CAPSULE_TEXT_CHIP_ALPHA = 28
+        internal const val CAPSULE_TEXT_ROW_BOTTOM_MARGIN_DP = 6
+        internal const val CAPSULE_ELEVATION_DP = 8
         internal const val COLLAPSED_TEXT_ROW_TAG = "collapsed-text-row"
 
         internal fun alphaForOpacityPercent(opacityPercent: Int): Int {
